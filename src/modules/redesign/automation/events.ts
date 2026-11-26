@@ -282,9 +282,29 @@ const RedesignEvents = {
     open: openPicker,
 };
 
+// Progress > Quest lines: the event quest lines card folds like the game's modules,
+// remembered per device.
+const LINES_OPEN_KEY = 'rd.eventLinesOpen';
+function foldEventLines() {
+    const body = document.getElementById('rdEventLinesBody');
+    const head = document.querySelector<HTMLElement>('#rd-event-lines > .card-header');
+    if (!body || !head) return;
+    let open = true;
+    try { open = localStorage.getItem(LINES_OPEN_KEY) !== '0'; } catch { /* storage unavailable */ }
+    body.classList.toggle('show', open);
+    head.classList.toggle('collapsed', !open);
+    head.setAttribute('aria-expanded', String(open));
+    const $ = (window as any).$;
+    $?.(body).on('show.bs.collapse hide.bs.collapse', (e: any) => {
+        if (e.target !== body) return;
+        try { localStorage.setItem(LINES_OPEN_KEY, e.type === 'show' ? '1' : '0'); } catch { /* not saved */ }
+    });
+}
+
 // Entries in the game menu (both interfaces) and in the game's Events window. Inserted
 // before Knockout applies the bindings.
 function addEntries() {
+    foldEventLines();
     // The redesign may already have moved the start menu's list into Menu > Game.
     const eventsLink = document.querySelector('#startMenu a[href="#eventsModal"], #rd-menu-game a[href="#eventsModal"]');
     if (eventsLink && !document.getElementById('rd-events-menu')) {

@@ -112,11 +112,9 @@ html.rd #rdEventsModal {
 }
 html.rd .rd-auto-action { margin: 2px 0 6px; }
 
-// Progress page: event quest lines not started yet (Quests and Quest lines tabs).
+// Progress page: event quest lines not started yet (Quest lines tab only).
 html.rd #rd-page-progress {
-    &[data-tab='achievements'] .rd-event-lines { display: none !important; }
-    .rd-event-lines { margin-bottom: 8px; }
-    .rd-event-lines .rd-group-title { padding-top: 8px; }
+    &:not([data-tab='lines']) .rd-event-lines { display: none !important; }
     .rd-evline {
         display: flex;
         align-items: center;
