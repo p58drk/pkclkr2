@@ -4,6 +4,7 @@ import Automation, { lang } from './automation/Automation';
 import './automation/battles';
 import './automation/features';
 import './automation/safari';
+import './automation/events';
 
 const GROUP_TITLES = {
     vanilla: { fr: 'Automatisation', en: 'Automation' },

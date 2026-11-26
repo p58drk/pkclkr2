@@ -1,0 +1,113 @@
+// Fork: seasonal events window (Menu > Rule changes > Events all year round).
+// Layout rules are scoped to #rdEventsModal, which only the fork adds, so they also hold
+// in the classic interface; the colours come from the redesign tokens under html.rd.
+
+#rdEventsModal {
+    .rd-events { padding: 0; text-align: left; }
+    .rd-events-master {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 16px;
+    }
+    .rd-events-master-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        small { opacity: .75; font-size: 13px; }
+    }
+    .rd-events-bulk {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 0 16px 12px;
+    }
+    .rd-events-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .rd-event {
+        padding: 12px 16px;
+        border-top: 1px solid rgba(127, 127, 127, .25);
+    }
+    .rd-event-main {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin: 0;
+        cursor: pointer;
+        input {
+            flex: none;
+            width: 20px;
+            height: 20px;
+            margin: 2px 0 0;
+        }
+    }
+    .rd-event-text {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 10px;
+        min-width: 0;
+    }
+    .rd-event-title { font-size: 16px; }
+    .rd-event-when { opacity: .75; font-size: 13px; }
+    .rd-event-state { font-size: 13px; font-weight: 600; }
+    .rd-event-desc {
+        margin: 4px 0 0 32px;
+        font-size: 14px;
+        line-height: 1.45;
+        max-width: 62ch;
+    }
+    .rd-event-sprites {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        margin: 6px 0 0 28px;
+        img { width: 64px; height: 64px; margin: -6px 0; image-rendering: pixelated; }
+    }
+    .rd-event:not(.is-chosen) .rd-event-sprites { opacity: .45; }
+}
+
+// Classic interface: the redesign switch has no skin there.
+html:not(.rd) #rdEventsModal .rd-switch {
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 26px;
+    border: 0;
+    border-radius: 13px;
+    background: #adb5bd;
+    cursor: pointer;
+    i {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #fff;
+        transition: transform .2s;
+    }
+    &[aria-checked='true'] { background: #28a745; i { transform: translateX(20px); } }
+}
+html:not(.rd) #rdEventsModal .close svg { fill: none; stroke: currentColor; stroke-width: 2; }
+
+html.rd #rdEventsModal {
+    .rd-events-master { background: var(--n2); }
+    .rd-events-master-text {
+        b { color: var(--n9); font: 600 16px/1.25 var(--font-ui); }
+        small { opacity: 1; color: var(--n7); }
+    }
+    .rd-events-bulk { padding-top: 12px; }
+    .rd-event { border-top-color: var(--line); }
+    .rd-event-title { color: var(--n9); font: 600 16px/1.25 var(--font-ui); }
+    .rd-event-when { opacity: 1; color: var(--n7); }
+    .rd-event-state { color: var(--n7); &.is-on { color: var(--ok); } }
+    .rd-event-desc { color: var(--n7); }
+    .rd-event-main input { accent-color: var(--n9); }
+    .rd-event-sprites img { border-radius: var(--radius-s); }
+}
+html.rd .rd-auto-action { margin: 2px 0 6px; }

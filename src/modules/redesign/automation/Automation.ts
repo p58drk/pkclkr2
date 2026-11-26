@@ -43,6 +43,8 @@ export interface AutomationFeatureDef {
     enable?: (ctx: AutomationContext) => void;
     disable?: (ctx: AutomationContext) => void;
     status?: (ctx: AutomationContext) => string;
+    // A button in the feature's details (e.g. open its own window).
+    action?: { label: Text; run: () => void };
 }
 
 const STORE_KEY = 'rd.automation';
@@ -97,6 +99,7 @@ export class AutomationFeature {
     description() { return this.def.description[lang()]; }
     warning() { return this.def.warning?.[lang()] ?? ''; }
     unavailableText() { return this.def.unavailable?.[lang()] ?? ''; }
+    actionLabel() { return this.def.action?.label[lang()] ?? ''; }
     optionLabel(o: AutomationOption) { return o.label[lang()]; }
     choiceLabel(c: { label: Text }) { return c.label[lang()]; }
 

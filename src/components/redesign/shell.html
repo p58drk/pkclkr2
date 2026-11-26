@@ -190,6 +190,12 @@
                         <div class="rd-auto-detail">
                             <p class="rd-auto-desc" data-bind="text: description()"></p>
                             <!-- ko if: warning() --><p class="rd-auto-warning" data-bind="text: warning()"></p><!-- /ko -->
+                            <!-- ko if: def.action -->
+                            <button type="button" class="rd-action rd-auto-action" data-bind="click: () => def.action.run()">
+                                <span data-bind="text: actionLabel()"></span>
+                                <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-right"></use></svg>
+                            </button>
+                            <!-- /ko -->
                             <!-- ko foreach: def.options || [] -->
                             <label class="rd-opt" data-bind="css: 'rd-opt-' + $data.type">
                                 <span class="rd-opt-label" data-bind="text: $parent.optionLabel($data)"></span>
@@ -533,6 +539,55 @@
                     </a>
                 </div>
                 <p class="rd-source-credits" data-bind="text: RedesignShell.label('sourceCredits')"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Fork: seasonal events kept on all year (infiniteseasonalevents). Outside #rd-shell so it
+     also works in the classic interface. Model: modules/redesign/automation/events.ts. -->
+<div class="modal noselect" id="rdEventsModal" tabindex="-1" role="dialog" aria-labelledby="rdEventsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="rdEventsModalLabel" data-bind="text: RedesignEvents.t('title')"></h5>
+                <button type="button" class="close" data-dismiss="modal" data-bind="attr: { 'aria-label': RedesignEvents.t('close') }">
+                    <svg aria-hidden="true" width="20" height="20"><use href="assets/images/redesign/icons.svg#i-x"></use></svg>
+                </button>
+            </div>
+            <div class="modal-body rd-events">
+                <div class="rd-events-master">
+                    <span class="rd-events-master-text">
+                        <b data-bind="text: RedesignEvents.t('master')"></b>
+                        <small data-bind="text: RedesignEvents.t('masterHint')"></small>
+                    </span>
+                    <button type="button" role="switch" class="rd-switch" data-bind="click: () => RedesignEvents.toggle(), attr: { 'aria-checked': RedesignEvents.on() ? 'true' : 'false', 'aria-label': RedesignEvents.t('master') }"><i></i></button>
+                </div>
+                <div class="rd-events-bulk">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bind="click: () => RedesignEvents.setAll(true), text: RedesignEvents.t('all')"></button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bind="click: () => RedesignEvents.setAll(false), text: RedesignEvents.t('none')"></button>
+                </div>
+                <ul class="rd-events-list" data-bind="foreach: RedesignEvents.list()">
+                    <li class="rd-event" data-bind="css: { 'is-chosen': chosen(), 'is-active': active() }">
+                        <label class="rd-event-main">
+                            <input type="checkbox" data-bind="checked: chosen, attr: { 'aria-describedby': 'rd-event-desc-' + $index() }">
+                            <span class="rd-event-text">
+                                <b class="rd-event-title" data-bind="text: title"></b>
+                                <small class="rd-event-when" data-bind="text: when"></small>
+                                <!-- ko if: state() --><small class="rd-event-state" data-bind="text: state(), css: { 'is-on': active() }"></small><!-- /ko -->
+                            </span>
+                        </label>
+                        <p class="rd-event-desc" data-bind="html: description, attr: { id: 'rd-event-desc-' + $index() }"></p>
+                        <!-- ko if: sprites.length -->
+                        <span class="rd-event-sprites" data-bind="foreach: sprites">
+                            <img alt="" loading="lazy" data-bind="attr: { src: $data.src, title: $data.name }">
+                        </span>
+                        <!-- /ko -->
+                    </li>
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-dismiss="modal" data-bind="text: RedesignEvents.t('close')"></button>
             </div>
         </div>
     </div>
