@@ -134,6 +134,28 @@
                 </button>
             </div>
             <p class="rd-empty rd-quests-locked" data-bind="visible: !App.game.quests.isDailyQuestsUnlocked(), text: RedesignShell.label('questsLocked')"></p>
+            <!-- Event quest lines not started yet (modules/redesign/automation/events.ts). -->
+            <div id="rd-event-lines" class="rd-event-lines" data-bind="visible: RedesignEvents.questLines().length" style="display: none;">
+                <h3 class="rd-group-title" data-bind="text: RedesignEvents.t('lines')"></h3>
+                <ul class="rd-list" data-bind="foreach: RedesignEvents.questLines()">
+                    <li class="rd-evline" data-bind="css: { 'is-usable': usable }">
+                        <div class="rd-evline-text">
+                            <span class="rd-evline-name">
+                                <b data-bind="text: name"></b>
+                                <!-- ko if: state --><small class="rd-evline-state" data-bind="text: state"></small><!-- /ko -->
+                            </span>
+                            <small class="rd-evline-desc" data-bind="text: description"></small>
+                            <!-- ko if: note --><small class="rd-evline-note" data-bind="text: note"></small><!-- /ko -->
+                        </div>
+                        <!-- ko if: usable -->
+                        <button type="button" class="rd-action" data-bind="click: run, text: button"></button>
+                        <!-- /ko -->
+                        <!-- ko if: needsEvent -->
+                        <button type="button" class="rd-action" data-bind="click: () => RedesignEvents.open(), text: RedesignEvents.t('choose')"></button>
+                        <!-- /ko -->
+                    </li>
+                </ul>
+            </div>
             <div id="rd-slot-progress" class="rd-slot"></div>
         </section>
 

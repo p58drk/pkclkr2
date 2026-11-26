@@ -9,6 +9,8 @@
 // upstream event shows up on its own. Nothing goes into the save: the game does not save
 // an event's status. Choices live in localStorage['rd.events'].
 import { SpecialEventStatus } from '../../specialEvents/SpecialEvent';
+import SpecialEventRequirement from '../../requirements/SpecialEventRequirement';
+import QuestLineState from '../../quests/QuestLineState';
 import Automation, { lang } from './Automation';
 
 const FEATURE = 'infiniteEvents';
@@ -30,6 +32,13 @@ const TEXT: Record<string, Label> = {
     live: { fr: 'En cours', en: 'On now' },
     waiting: { fr: 'Coché : actif dès que l’interrupteur est allumé', en: 'Ticked: on once the switch is on' },
     close: { fr: 'Fermer', en: 'Close' },
+    lines: { fr: 'Histoires d’événement', en: 'Event quest lines' },
+    begin: { fr: 'Commencer', en: 'Start' },
+    resume: { fr: 'Reprendre', en: 'Resume' },
+    paused: { fr: 'En pause', en: 'Paused' },
+    ready: { fr: 'Disponible', en: 'Available' },
+    eventOff: { fr: 'Disponible quand « {e} » est actif.', en: 'Available while “{e}” is on.' },
+    tutorial: { fr: 'Disponible après les quêtes du tutoriel.', en: 'Available after the Tutorial Quests.' },
 };
 const t = (key: string) => TEXT[key][lang()];
 
@@ -236,6 +245,40 @@ const RedesignEvents = {
             });
     }),
     setAll: (on: boolean) => setChoice(allEvents().map((ev) => ev.title), on),
+    // Progress page: event quest lines not yet in the player's list. Upstream only offers
+    // them on town bulletin boards; once started they join the game's own quest line list.
+    questLines: ko.pureComputed(() => {
+        if (!Automation.ready()) return [];
+        const f = feature();
+        const game = f && Automation.context(f)?.g?.App?.game;
+        if (!game?.quests) return [];
+        const tutorialDone = game.quests.getQuestLine('Tutorial Quests')?.state() === QuestLineState.ended;
+        return game.quests.questLines()
+            .filter((ql: any) => ql.requirement instanceof SpecialEventRequirement)
+            .filter((ql: any) => ql.state() === QuestLineState.inactive || ql.state() === QuestLineState.suspended)
+            .map((ql: any) => {
+                const eventName: string = (ql.requirement as any).specialEventName;
+                const suspended = ql.state() === QuestLineState.suspended;
+                const eventOn = ql.requirement.isCompleted();
+                // Same rules as the bulletin board: after the tutorial, while the event is on
+                // (a paused line can always be resumed there).
+                const usable = tutorialDone && (eventOn || suspended);
+                let note = '';
+                if (!tutorialDone) note = t('tutorial');
+                else if (!usable) note = t('eventOff').replace('{e}', eventName);
+                return {
+                    name: ql.displayName as string,
+                    description: ql.description as string,
+                    state: suspended ? t('paused') : (usable ? t('ready') : ''),
+                    note,
+                    usable,
+                    // Unticked or switched off: the picker is where to turn it on.
+                    needsEvent: tutorialDone && !usable,
+                    button: suspended ? t('resume') : t('begin'),
+                    run: () => (suspended ? ql.resumeSuspendedQuest() : ql.beginQuest()),
+                };
+            });
+    }),
     open: openPicker,
 };
 

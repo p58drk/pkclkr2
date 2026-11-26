@@ -111,3 +111,26 @@ html.rd #rdEventsModal {
     .rd-event-sprites img { border-radius: var(--radius-s); }
 }
 html.rd .rd-auto-action { margin: 2px 0 6px; }
+
+// Progress page: event quest lines not started yet (Quests and Quest lines tabs).
+html.rd #rd-page-progress {
+    &[data-tab='achievements'] .rd-event-lines { display: none !important; }
+    .rd-event-lines { margin-bottom: 8px; }
+    .rd-event-lines .rd-group-title { padding-top: 8px; }
+    .rd-evline {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+    }
+    .rd-evline-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .rd-evline-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+    .rd-evline-name b { color: var(--n9); font: 600 15px/1.25 var(--font-ui); }
+    .rd-evline-state { color: var(--n7); font-size: 13px; }
+    .rd-evline.is-usable .rd-evline-state { color: var(--ok); }
+    .rd-evline-desc { color: var(--n7); font-size: 13px; line-height: 1.4; }
+    .rd-evline-note { color: var(--warn); font-size: 13px; }
+    // The page hides its tab chips (.rd-action) outside their tab: these buttons always show.
+    .rd-evline .rd-action { display: inline-flex; flex: none; }
+}
