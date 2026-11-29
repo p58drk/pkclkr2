@@ -16,6 +16,4 @@ coverage/
 
 # fork-local
 upstream/
-.impeccable/live/
-.impeccable/review/
 dist/
