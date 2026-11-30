@@ -32,7 +32,7 @@ html.rd {
         small { font: 600 13px/1 var(--font-fig); }
         svg { width: 18px; height: 18px; }
         b { font: 600 13px/1 var(--font-fig); }
-        &:hover:not(:disabled) { background: var(--n2); color: var(--n9); }
+        @media (hover: hover) and (pointer: fine) { &:hover:not(:disabled) { background: var(--n2); color: var(--n9); } }
         &.is-on { background: var(--n9); border-color: var(--n9); color: var(--n1); }
         &:disabled { opacity: .4; cursor: default; }
     }
@@ -311,7 +311,7 @@ html.rd .rd-mini-switch {
         }
     }
     &[aria-checked='true'] { color: var(--n9); i { background: var(--n9); &::after { transform: translateX(12px); background: var(--n1); } } }
-    &:hover { background: var(--n2); }
+    @media (hover: hover) and (pointer: fine) { &:hover { background: var(--n2); } }
 }
 
 // ----- Collapsible module headers show their state -----

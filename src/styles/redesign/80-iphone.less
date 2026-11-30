@@ -45,16 +45,15 @@ html.rd {
     }
 }
 
-// Touch screens: hover colours would stick after a tap.
-@media (hover: none) {
+// Touch screens: hover colours would stick after a tap. The shell's own hovers are gated
+// behind (hover: hover) and (pointer: fine); these cover the game's controls, whose
+// upstream and theme hovers must still be overridden.
+@media (hover: none), (pointer: coarse) {
     html.rd {
         .btn:hover { background: var(--n2); }
         .btn.is-on:hover, .btn.active:hover { background: var(--n4); }
         .rd-row:hover, .rd-list .dropdown-item:hover, .rd-auto-main:hover { background: transparent; }
         .rd-grid > .rd-row:hover, #rd-menu-game > .rd-list .dropdown-item:hover { background: var(--n2); }
-        .rd-chip:hover:not(.is-on) { background: transparent; color: var(--n7); }
-        .rd-action:hover, .rd-mini-switch:hover { background: var(--n2); }
-        .rd-mini-switch:hover { background: transparent; }
         #pokeballFilters > tr:hover { background: transparent; }
         #saveSelector .trainer-card:hover { background: var(--n2) !important; }
         .rd-auto-main:active, .rd-row:active, .rd-chip:active:not(:disabled), .btn:active { background: var(--n3); }
@@ -97,13 +96,10 @@ html.rd {
 
 // ----- Motion -----
 html.rd {
-    // A short fade when a page appears (opacity only: cheap on the GPU).
-    .rd-page { animation: rd-page-in .16s ease-out both; }
-    // Gradients cannot interpolate: the halo changes at once, without a costly transition.
-    #battleContainer .battle-view::before { transition: none !important; }
+    // Pages switch at once, like a native tab bar: the bottom bar is tapped dozens of
+    // times per session, and a fade on every switch reads as lag.
+    // The battle halo changes at once too: gradients cannot interpolate.
 }
-@keyframes rd-page-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { html.rd .rd-page { animation: none; } }
 
 // ----- New version banner -----
 html.rd #rd-update {

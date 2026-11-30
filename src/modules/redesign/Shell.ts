@@ -739,33 +739,46 @@ export default class RedesignShell {
         });
     }
 
-    // Phones: a notification banner follows the finger upwards and is dismissed past 40px.
+    // Phones: a notification banner follows the finger upwards (and resists downwards).
+    // Past 40px, or on a quick flick, it slides away instead of vanishing.
     private static toastGestures() {
         let toast: HTMLElement | null = null;
+        let touchId = -1;
         let startY = 0;
+        let startT = 0;
         let dy = 0;
+        const settle = 'transform 200ms var(--ease), opacity 200ms var(--ease)';
         document.addEventListener('touchstart', (e) => {
+            if (toast) return; // a second finger never takes over the drag
             const t = (e.target as Element)?.closest?.('#toaster .toast') as HTMLElement | null;
             if (!t || (e.target as Element).closest('button, a')) return;
             toast = t;
-            startY = e.touches[0].clientY;
+            touchId = e.changedTouches[0].identifier;
+            startY = e.changedTouches[0].clientY;
+            startT = performance.now();
             dy = 0;
             toast.style.transition = 'none';
         }, { passive: true });
         document.addEventListener('touchmove', (e) => {
             if (!toast) return;
-            dy = Math.min(0, e.touches[0].clientY - startY);
-            toast.style.transform = `translateY(${dy}px)`;
-            toast.style.opacity = String(1 + dy / 120);
+            const touch = Array.from(e.touches).find((x) => x.identifier === touchId);
+            if (!touch) return;
+            const raw = touch.clientY - startY;
+            // Downwards there is nowhere to go: the banner follows with friction.
+            dy = raw < 0 ? raw : 6 * Math.log1p(raw / 6);
+            toast.style.transform = `translate3d(0, ${dy}px, 0)`;
+            toast.style.opacity = String(Math.max(0, 1 + Math.min(0, dy) / 120));
         }, { passive: true });
-        const end = () => {
-            if (!toast) return;
+        const end = (e: TouchEvent) => {
+            if (!toast || !Array.from(e.changedTouches).some((x) => x.identifier === touchId)) return;
             const t = toast;
             toast = null;
-            t.style.transition = '';
-            if (dy < -40) {
-                w.$(t).toast('hide');
-                t.remove();
+            const velocity = -dy / Math.max(1, performance.now() - startT);
+            t.style.transition = settle;
+            if (dy < -40 || (dy < -8 && velocity > 0.11)) {
+                t.style.transform = 'translate3d(0, -120%, 0)';
+                t.style.opacity = '0';
+                window.setTimeout(() => { w.$(t).toast('hide'); t.remove(); }, 200);
             } else {
                 t.style.transform = '';
                 t.style.opacity = '';
@@ -830,18 +843,35 @@ export default class RedesignShell {
         if (list) new MutationObserver(decorate).observe(list, { childList: true });
     }
 
-    // Bottom sheets: the grab handle (and the header) drag the sheet down; past a
-    // threshold, or a quick flick, it closes. A tap on the handle closes it too.
+    // Bottom sheets: the grab handle (and the header) drag the sheet down; past a quarter
+    // of its height (120px at most), or a quick flick, it closes from where the finger left
+    // it. Dragged upwards it resists instead of stopping dead. A tap on the handle closes it.
     private static sheetGestures() {
         let sheet: HTMLElement | null = null;
         let modal: HTMLElement | null = null;
+        let touchId = -1;
         let startY = 0;
         let startT = 0;
         let dy = 0;
         let handle = false;
         const phone = () => window.matchMedia('(max-width: 699.98px)').matches;
+        // Bootstrap shows and hides a window without its `fade` class at once (8 upstream
+        // windows, Professor Oak's among them): on phones every window gets it, so every
+        // sheet slides in and out. The class is read after this event, on show and hide.
+        w.$(document).on('show.bs.modal', (e: Event) => {
+            const el = e.target as HTMLElement;
+            if (phone() && el.classList?.contains('modal')) el.classList.add('fade');
+        });
+        // The dimmed backdrop fades out while the sheet slides out, not after it.
+        w.$(document).on('hide.bs.modal', (e: any) => {
+            const el = e.target as HTMLElement;
+            if (!phone() || e.isDefaultPrevented?.() || !el.classList?.contains('modal')) return;
+            if (document.querySelectorAll('.modal.show').length > 1) return;
+            document.querySelectorAll('.modal-backdrop').forEach((b) => b.classList.remove('show'));
+        });
         document.addEventListener('touchstart', (e) => {
-            if (!phone() || e.touches.length !== 1) return;
+            // One finger owns the drag: a second one landing mid-drag is ignored.
+            if (sheet || !phone() || e.touches.length !== 1) return;
             const t = e.target as Element;
             const content = t.closest?.('.modal.show .modal-content') as HTMLElement | null;
             if (!content) return;
@@ -853,23 +883,31 @@ export default class RedesignShell {
             handle = onHandle;
             sheet = content.closest('.modal-dialog') as HTMLElement;
             modal = content.closest('.modal') as HTMLElement;
+            touchId = e.touches[0].identifier;
             startY = y;
-            startT = Date.now();
+            startT = performance.now();
             dy = 0;
             sheet.style.transition = 'none';
         }, { passive: true });
         document.addEventListener('touchmove', (e) => {
             if (!sheet) return;
-            dy = Math.max(0, e.touches[0].clientY - startY);
-            sheet.style.transform = `translateY(${dy}px)`;
+            const touch = Array.from(e.touches).find((x) => x.identifier === touchId);
+            if (!touch) return;
+            const raw = touch.clientY - startY;
+            dy = raw >= 0 ? raw : -8 * Math.log1p(-raw / 8);
+            sheet.style.transform = `translate3d(0, ${dy}px, 0)`;
         }, { passive: true });
-        const end = () => {
-            if (!sheet) return;
-            const fast = dy > 40 && dy / Math.max(1, Date.now() - startT) > 0.5;
-            const tap = handle && dy < 4 && Date.now() - startT < 300;
+        const end = (e: TouchEvent) => {
+            if (!sheet || !Array.from(e.changedTouches).some((x) => x.identifier === touchId)) return;
+            const elapsed = performance.now() - startT;
+            const velocity = dy / Math.max(1, elapsed);
+            const far = dy > Math.min(120, sheet.offsetHeight / 4);
+            const flick = dy > 8 && velocity > 0.11;
+            const tap = handle && Math.abs(dy) < 4 && elapsed < 300;
+            // Inline styles cleared: the sheet travels from where it is, to its place or out.
             sheet.style.transition = '';
             sheet.style.transform = '';
-            if (dy > 120 || fast || tap) w.$(modal).modal('hide');
+            if (far || flick || tap) w.$(modal).modal('hide');
             sheet = null;
             modal = null;
         };
@@ -954,7 +992,7 @@ export default class RedesignShell {
     // Phones: allow pinch zoom (upstream blocks it) and draw under the notch.
     private static fixViewport() {
         const meta = document.querySelector('meta[name="viewport"]');
-        meta?.setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
+        meta?.setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content');
     }
 
     // Upstream swallows Space on keyup and maps it to game actions: keep Space/Enter for
@@ -1021,6 +1059,9 @@ export default class RedesignShell {
             return;
         }
         document.documentElement.classList.add('rd');
+        // Upstream warns phone players that the game is made for a mouse; this interface is
+        // made for the phone, so the warning would be the first thing to contradict it.
+        try { localStorage.setItem('hasSeenMobileWarning', 'true'); } catch { /* storage blocked */ }
         document.documentElement.classList.toggle('rd-type-colours', RedesignShell.typeColours.peek());
         RedesignShell.foe.subscribe((foe) => { if (foe) RedesignShell.lastFoe(foe); });
         RedesignShell.stateName.subscribe(() => RedesignShell.lastFoe(RedesignShell.foe.peek()));

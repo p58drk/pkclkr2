@@ -63,14 +63,18 @@ html.rd {
             // A real sheet: it slides from below the screen on the compositor (transform
             // only, no shadow to repaint), and the window stays opaque while it slides out.
             transform: translate3d(0, 100%, 0);
-            transition: transform .34s cubic-bezier(.32, .72, 0, 1) !important;
+            // Leaving is quicker than arriving (240 ms out, 340 ms in), same drawer curve.
+            transition: transform .24s cubic-bezier(.32, .72, 0, 1) !important;
             will-change: transform;
         }
         // The Pokémon detail window's dialog also carries the `modal` class upstream, whose
         // top: 0 stretched the sheet to the full screen height, close button under the notch.
         .modal-dialog.modal { top: auto; overflow: visible; }
-        .modal.fade { opacity: 1; transition: none; }
-        .modal.show .modal-dialog { transform: translate3d(0, 0, 0); }
+        // Bootstrap hides a closing window after the transition of `.modal` itself: a
+        // zero-length delayed transition makes it wait for the sheet to slide out (it hid
+        // the sheet at once before, with no exit at all).
+        .modal.fade { opacity: 1; transition: opacity 0s linear .24s; }
+        .modal.show .modal-dialog { transform: translate3d(0, 0, 0); transition-duration: .34s !important; }
         .modal-dialog-centered { align-items: stretch; }
         .modal-content {
             width: 100%;
@@ -99,6 +103,12 @@ html.rd {
     @media (prefers-reduced-motion: reduce) {
         .modal-dialog { transition: none !important; transform: none !important; }
     }
+    // Reduced motion on phones: the sheet fades instead of sliding.
+    @media (max-width: 699.98px) and (prefers-reduced-motion: reduce) {
+        .modal-dialog { opacity: 0; transition: opacity .2s ease !important; }
+        .modal.show .modal-dialog { opacity: 1; }
+        .modal.fade { transition: opacity 0s linear .2s; }
+    }
 }
 
 // Starter choice and key item tiles: tonal cells instead of white frames.
@@ -111,7 +121,8 @@ html.rd {
         image-rendering: pixelated;
     }
     .image-starter { padding: 8px; transition: background-color .15s var(--ease); }
-    .image-starter:hover, .image-starter:focus-visible { background: var(--n3); }
+    .image-starter:focus-visible { background: var(--n3); }
+    @media (hover: hover) and (pointer: fine) { .image-starter:hover { background: var(--n3); } }
 }
 
 html.rd .rd-source {
@@ -124,6 +135,6 @@ html.rd .rd-source {
 // Collapsible lists open and close at once (Bootstrap animates their height, which
 // lays out the whole page on every frame); the content fades in instead.
 html.rd .collapsing { transition: none !important; }
-html.rd .collapse.show { animation: rd-collapse-in .18s ease-out; }
+html.rd .collapse.show { animation: rd-collapse-in .18s var(--ease); }
 @keyframes rd-collapse-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { html.rd .collapse.show { animation: none; } }

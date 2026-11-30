@@ -265,7 +265,7 @@ html.rd .rd-treasures {
         font: 600 14px/1 var(--font-fig);
         cursor: pointer;
         img { width: 16px; height: 16px; }
-        &:hover { background: var(--n3); }
+        @media (hover: hover) and (pointer: fine) { &:hover { background: var(--n3); } }
         &:disabled { color: var(--n6); cursor: default; img { opacity: .4; } }
     }
     .is-locked .rd-treasure-main b { color: var(--n7); }
@@ -313,9 +313,9 @@ html.rd {
             color: var(--n9);
             font: 600 15px/1.2 var(--font-ui);
             cursor: pointer;
-            &:hover { background: var(--n3); }
+            @media (hover: hover) and (pointer: fine) { &:hover { background: var(--n3); } }
         }
-        .rd-frontier-primary { background: var(--n9); color: var(--n1); &:hover { background: var(--n7); } }
+        .rd-frontier-primary { background: var(--n9); color: var(--n1); @media (hover: hover) and (pointer: fine) { &:hover { background: var(--n7); } } }
         .rd-frontier-ghost { background: transparent; color: var(--n7); min-height: 44px; }
     }
     .rd-frontier-switches { margin-top: 12px; }

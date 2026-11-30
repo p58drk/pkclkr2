@@ -1,0 +1,110 @@
+// Fork: native feel on iPhone, after Emil Kowalski's design-engineering rules (30/11/2026).
+// Platform layer first (scroll, selection, taps), then press feedback. Hovers live in
+// their own files, gated behind (hover: hover) and (pointer: fine).
+
+html.rd {
+    // The whole page never rubber-bands or pulls to refresh; inner lists keep their own
+    // bounce but stop chaining to the page when they reach an end.
+    overscroll-behavior: none;
+
+    .modal-body,
+    #rd-dock,
+    .dropdown-menu,
+    #toaster {
+        overscroll-behavior: contain;
+    }
+
+    // Double-tap zoom stops at the nearest scroll container, so the body's
+    // `touch-action` never reached the sheets or the docked column.
+    .modal-body,
+    #rd-dock {
+        touch-action: manipulation;
+    }
+
+    // Controls are not text: a long press neither selects their label nor opens the
+    // callout, and a tap fires at once. Fast tapping on the foe no longer selects words.
+    button,
+    .btn,
+    [role='button'],
+    [role='switch'],
+    [role='tab'],
+    .nav-link,
+    .dropdown-item,
+    .clickable,
+    .rd-row,
+    .rd-chip,
+    #rd-nav,
+    #rd-mini,
+    #battleContainer,
+    #dungeonMap .tile,
+    .plot,
+    .mineSquare,
+    .eggSlot {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: manipulation;
+    }
+
+    // ----- Press feedback: the control answers when the finger lands, not when it lifts -----
+    .btn,
+    .rd-icon-btn,
+    .rd-chip,
+    .rd-action,
+    .rd-save-more,
+    .rd-update-btn,
+    .rd-treasure-sell {
+        transition: background-color .15s var(--ease), color .15s var(--ease), transform .12s var(--ease);
+    }
+
+    #rd-nav button svg { transition: transform .12s var(--ease); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html.rd {
+        // Full-width rows highlight instead (a 360 px row shrinking reads as a glitch).
+        .btn:not(.btn-block, .dropdown-item, :disabled, .disabled):active,
+        .rd-icon-btn:active,
+        .rd-chip:not(:disabled):active,
+        .rd-action:active,
+        .rd-save-more:active,
+        .rd-update-btn:active,
+        .rd-treasure-sell:not(:disabled):active {
+            transform: scale(.97);
+        }
+
+        #rd-nav button:active svg { transform: scale(.9); }
+    }
+}
+
+// ----- Phone sheets: the header belongs to the drag-to-close gesture -----
+@media (max-width: 699.98px) {
+    // Vertical drags on the header move the sheet, not the page; tabs in a header still
+    // scroll sideways.
+    html.rd .modal.show .modal-header { touch-action: pan-x; }
+    // Bootstrap waits for the backdrop's first transition before sliding the sheet in, and
+    // again before removing it: that first one is an instant `visibility`, so the sheet
+    // moves at once while the backdrop fades alongside it.
+    html.rd .modal-backdrop.fade { transition: visibility 0s, opacity .2s var(--ease); }
+}
+
+// ----- Touch screens: what the game reveals on hover is shown from the start -----
+@media (hover: none), (pointer: coarse) {
+    html.rd {
+        // A locked farm plot shows its price on hover only. Safari spent the first tap on
+        // that hover, so unlocking took two taps: the price is now always visible.
+        .plotLocked .plotLockHover { display: flex; }
+
+        // The dungeon tile ring marked the last tile tapped, not the one under a pointer.
+        #dungeonMap .tile:hover { box-shadow: none; }
+    }
+}
+
+// ----- New version banner: it arrives from the top edge instead of popping in -----
+// (A one-off entrance, so a keyframe is fine; the build's CSS minifier drops @starting-style.)
+html.rd #rd-update { animation: rd-banner-in .3s var(--ease) both; }
+@keyframes rd-banner-in { from { opacity: 0; translate: 0 -12px; } }
+@keyframes rd-banner-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    html.rd #rd-update { animation-name: rd-banner-fade; }
+}
