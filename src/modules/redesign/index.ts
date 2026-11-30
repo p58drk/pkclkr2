@@ -5,6 +5,7 @@ import './automation/battles';
 import './automation/features';
 import './automation/safari';
 import './automation/events';
+import './pages';
 
 const GROUP_TITLES = {
     vanilla: { fr: 'Automatisation', en: 'Automation' },

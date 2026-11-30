@@ -86,6 +86,23 @@ Disposition selon l'écran :
 - **Mobile** : barre d'onglets en bas, Menu en haut à droite. Les fenêtres s'ouvrent en feuille : glisser la poignée vers le bas (ou la toucher) la ferme. Une mini-barre de combat reste visible sur les autres pages ; touchez le sprite pour attaquer, le nom pour revenir au combat.
 - **Ordinateur** (1100 px et plus) : rail de navigation à gauche, combat ancré dans une colonne, page active à droite. La page Combat affiche la carte en grand.
 
+### Pages repensées pour l'iPhone (30/11/2026)
+
+Les pages suivent des pratiques de jeu mobile plutôt que la mise en page d'origine : l'état important lisible d'un coup d'œil, une action en un toucher pour récolter, les actions fréquentes à portée du pouce, les détails dans des feuilles. Les règles du jeu ne changent pas : chaque bouton appelle la méthode du jeu. Code : `src/modules/redesign/pages.ts` (objet global `RedesignPages`), balisage dans `shell.html`, styles dans `92-pages.less` et `90-native.less`.
+
+| Où | Quoi |
+|---|---|
+| Barre du haut | Toucher le nom du lieu ouvre la feuille **Voyager** : routes, puis villes et donjons de la région, avec ● / ✶ et cadenas. Changer de région reste sur la carte. |
+| Onglets | Pastilles : quêtes à réclamer (Progrès), œufs prêts + baies mûres (Activités). |
+| Combat | Interrupteurs d'automatisation dans une barre en bas, au-dessus des onglets (dans la zone du pouce). Un toucher sur l'ennemi le fait réagir et affiche les dégâts du clic à l'endroit touché. |
+| Progrès › Quêtes | Quêtes du jour dans la page : réclamables d'abord, Commencer / Réclamer sur la ligne, emplacements et niveau, nouvelles quêtes (confirmation seulement si des quêtes en cours seraient perdues). |
+| Objets | Tous les objets Oak en tuiles dans le module : toucher pour équiper ou retirer, niveau, compte actif. Les boutons 1 à 5 sont titrés « Préréglages ». |
+| Pokémon | Recherche par nom (sans accents) ou numéro, branchée sur la liste du jeu (`PartyController.getSortedList`). |
+| Activités | Tableau de bord : Pension (jauge par œuf, « Faire éclore (n) »), Ferme (mûres / en croissance / vides, « Récolter », « Planter · baie choisie »), Souterrain (ouvrir la mine). Les modules complets suivent. |
+| Menu | Nombre d'automatisations actives sur chaque groupe replié. |
+
+Finition (règles d'Emil Kowalski) : les feuilles glissent à l'entrée (340 ms) et à la sortie (240 ms), fermeture au geste rapide (> 0,11 px/ms) ou au quart de la hauteur, résistance vers le haut ; survols réservés à la souris ; pas de sélection de texte ni de menu contextuel sur les commandes ; retour d'appui `scale(.97)` ; pas d'animation au changement d'onglet. L'avertissement « Mobile Device Detected » du jeu n'est plus affiché sous la refonte.
+
 ## Scripts : état de l'intégration
 
 L'audit complet a été fait le 05/11/2026 contre la v0.10.26. Les scripts viennent de [Ephenia/Pokeclicker-Scripts](https://github.com/Ephenia/Pokeclicker-Scripts) (GPL-3.0).

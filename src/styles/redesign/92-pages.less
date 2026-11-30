@@ -1,0 +1,402 @@
+// Fork: the pages rethought for the phone (30/11/2026). Components of modules/redesign/pages.ts:
+// tab badges, travel from the place name, Activities hub, quest board, Oak item tiles,
+// Pokémon search, damage figures on the foe. Same ramp, same faces, open sections.
+
+html.rd {
+    // ----- Primary action: the one inverted (ink) button of a section -----
+    .rd-hub-btn,
+    .rd-quest-btn,
+    .rd-board-refresh {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: var(--radius);
+        background: var(--n2);
+        color: var(--n9);
+        font: 600 15px/1.1 var(--font-ui);
+        cursor: pointer;
+        transition: background-color .15s var(--ease), color .15s var(--ease), transform .12s var(--ease);
+
+        &.is-primary { background: var(--n9); color: var(--n1); }
+        &:disabled { background: var(--n2); color: var(--n6); cursor: default; }
+        svg { width: 18px; height: 18px; }
+    }
+
+    // ----- Top bar: the place name opens the travel sheet -----
+    #rd-top .rd-where {
+        cursor: pointer;
+        border-radius: var(--radius-s);
+        -webkit-user-select: none;
+        user-select: none;
+        transition: opacity .12s var(--ease);
+        &:active { opacity: .6; }
+        &:focus-visible { outline: 2px solid var(--n9); outline-offset: 2px; }
+        b { display: inline-flex; align-items: center; gap: 4px; }
+    }
+    .rd-where-chev { flex: none; width: 16px; height: 16px; color: var(--n7); stroke-width: 2.4; }
+
+    // ----- Tab badges: something waits on this page -----
+    #rd-nav button { position: relative; }
+    .rd-badge {
+        position: absolute;
+        top: 6px;
+        left: ~"calc(50% + 6px)";
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 9px;
+        background: var(--n9);
+        color: var(--n1);
+        box-shadow: 0 0 0 2px var(--n0);
+        font: 700 11px/18px var(--font-fig);
+        text-align: center;
+        pointer-events: none;
+        animation: rd-badge-in .2s var(--ease);
+    }
+
+    // ----- Activities hub: one section per activity, the figure that matters at the right -----
+    .rd-hub { margin: 0 0 8px; }
+    .rd-hub-card {
+        display: grid;
+        gap: 10px;
+        padding: 14px 16px 16px;
+        border-bottom: 1px solid var(--line);
+    }
+    .rd-hub-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        svg { flex: none; width: 20px; height: 20px; color: var(--n7); }
+        h3 { margin: 0; color: var(--n9); font: 700 20px/1.1 var(--font-fig); }
+    }
+    .rd-hub-figure {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 4px;
+        margin-left: auto;
+        color: var(--n7);
+        b { color: var(--n9); font: 600 26px/1 var(--font-fig); font-variant-numeric: tabular-nums; }
+        small { font: 500 13px/1 var(--font-ui); }
+    }
+    .rd-hub-card.is-ready .rd-hub-figure b { color: var(--ok); }
+    .rd-hub-line { margin: 0; color: var(--n7); font: 500 14px/1.35 var(--font-ui); }
+    .rd-hub-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .rd-hub-card > .rd-hub-btn { width: 100%; }
+    .rd-hub-actions .rd-hub-btn { padding: 0 10px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    // Eggs: one gauge per slot, filled as the egg walks; green when it can hatch.
+    .rd-eggs {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(16px, 1fr));
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        li {
+            position: relative;
+            height: 28px;
+            overflow: hidden;
+            border-radius: 6px;
+            background: var(--n3);
+        }
+        i {
+            position: absolute;
+            inset: 0;
+            background: var(--n7);
+            transform-origin: 50% 100%;
+            transition: transform .3s linear;
+        }
+        li.is-ready i { background: var(--ok); }
+        li.is-empty { background: transparent; box-shadow: inset 0 0 0 1px var(--n4); }
+        li.is-empty i { display: none; }
+    }
+
+    // ----- Progress: today's quests -----
+    #rd-page-progress.has-board[data-tab='quests'] {
+        .card-header[href='#dailyQuestDisplayBody'],
+        #dailyQuestDisplayBody { display: none !important; }
+    }
+    #rd-page-progress:not([data-tab='quests']) .rd-board { display: none; }
+    .rd-board { margin: 0 0 8px; }
+    .rd-board-head {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        padding: 12px 16px 10px;
+        border-bottom: 1px solid var(--line);
+    }
+    .rd-board-title { margin: 0; color: var(--n7); font: 600 13px/1.2 var(--font-fig); letter-spacing: .08em; text-transform: uppercase; }
+    .rd-board-meta {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 4px;
+        margin-left: auto;
+        color: var(--n7);
+        font: 500 13px/1 var(--font-ui);
+        b { color: var(--n9); font: 600 16px/1 var(--font-fig); }
+    }
+    .rd-quests { margin: 0; padding: 0; list-style: none; }
+    .rd-quest {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 64px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+        &[data-state='done'] { opacity: .5; }
+    }
+    .rd-quest-text { flex: 1; min-width: 0; display: grid; gap: 6px; }
+    .rd-quest-desc { color: var(--n9); font: 500 15px/1.3 var(--font-ui); }
+    .rd-quest-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--n7);
+        small { font: 500 12px/1 var(--font-fig); white-space: nowrap; }
+    }
+    .rd-quest-bar {
+        position: relative;
+        flex: 1;
+        max-width: 160px;
+        height: 4px;
+        overflow: hidden;
+        border-radius: 2px;
+        background: var(--n3);
+        i {
+            position: absolute;
+            inset: 0;
+            background: var(--n7);
+            transform-origin: 0 50%;
+            transition: transform .3s linear;
+        }
+    }
+    .rd-quest[data-state='claim'] .rd-quest-bar i { background: var(--ok); }
+    .rd-quest-reward {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        img { width: 14px; height: 14px; }
+    }
+    .rd-quest-btn { flex: none; padding: 0 14px; }
+    .rd-quest-state { flex: none; color: var(--n7); font: 500 13px/1 var(--font-ui); }
+    .rd-board-refresh { margin: 12px 16px 0; background: transparent; color: var(--n7); padding: 0 8px; }
+
+    // ----- Items: Oak items as tiles -----
+    // The tile count replaces the game's own "Equip another Oak Item!" row.
+    #oakItemsBody tfoot td.table-warning { display: none; }
+    .rd-loadouts-title { margin: 0; padding: 12px 16px 6px; color: var(--n7); font: 600 13px/1.2 var(--font-fig); letter-spacing: .08em; text-transform: uppercase; }
+    .rd-oak { padding: 12px 16px 16px; }
+    .rd-oak-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 6px;
+        margin: 0 0 10px;
+        color: var(--n7);
+        font: 500 13px/1.3 var(--font-ui);
+        b { color: var(--n9); font: 600 18px/1 var(--font-fig); }
+    }
+    .rd-oak-hint { flex-basis: 100%; margin: 0; }
+    .rd-oak-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .rd-oak-item {
+        display: grid;
+        justify-items: center;
+        align-content: start;
+        gap: 4px;
+        width: 100%;
+        min-height: 112px;
+        padding: 10px 6px 8px;
+        border: 0;
+        border-radius: var(--radius);
+        background: var(--n2);
+        color: var(--n7);
+        cursor: pointer;
+        transition: background-color .15s var(--ease), box-shadow .15s var(--ease), transform .12s var(--ease);
+        // Fixed box: the Oak module's own image rules would stretch them.
+        img { width: 40px !important; height: 40px !important; max-width: none; margin: 0; object-fit: contain; image-rendering: pixelated; filter: grayscale(.7); opacity: .7; transition: filter .15s var(--ease), opacity .15s var(--ease); }
+        &.is-on {
+            background: var(--n3);
+            box-shadow: inset 0 0 0 2px var(--n9);
+            color: var(--n9);
+            img { filter: none; opacity: 1; }
+        }
+        &.is-locked { cursor: default; opacity: .45; }
+    }
+    .rd-oak-name { font: 600 13px/1.15 var(--font-ui); text-align: center; }
+    .rd-oak-level { font: 500 12px/1 var(--font-fig); color: var(--n7); }
+
+    // ----- Pokémon: search -----
+    .rd-search {
+        position: relative;
+        display: flex;
+        align-items: center;
+        margin: 0 16px 8px;
+        > svg { position: absolute; left: 12px; width: 18px; height: 18px; color: var(--n7); pointer-events: none; }
+        input {
+            width: 100%;
+            height: 44px;
+            padding: 0 44px 0 40px;
+            border: 0;
+            border-radius: var(--radius);
+            background: var(--n2);
+            color: var(--n9);
+            font: 500 16px/1 var(--font-ui);
+            -webkit-appearance: none;
+            appearance: none;
+            &::placeholder { color: var(--n7); }
+            &::-webkit-search-cancel-button { display: none; }
+            &:focus { outline: none; box-shadow: inset 0 0 0 1px var(--n6); }
+        }
+    }
+    .rd-search-clear {
+        position: absolute;
+        right: 0;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border: 0;
+        background: transparent;
+        color: var(--n7);
+        svg { width: 18px; height: 18px; }
+    }
+    .rd-search-count { margin: 0 16px 8px; color: var(--n7); font: 500 13px/1.3 var(--font-ui); }
+
+    // ----- Menu: how many automations run in a folded group -----
+    .rd-collapse .rd-count {
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 10px;
+        background: var(--n3);
+        color: var(--ok);
+        font: 600 12px/20px var(--font-fig);
+        letter-spacing: 0;
+        text-align: center;
+    }
+
+    // ----- Travel sheet -----
+    .rd-travel-tabs { margin: 8px 16px 4px; }
+    .rd-travel { padding: 0 !important; }
+    .rd-travel-list { margin: 0; padding: 0; list-style: none; }
+    .rd-travel-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 52px;
+        padding: 8px 16px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        color: var(--n9);
+        font: 500 16px/1.3 var(--font-ui);
+        text-align: left;
+        cursor: pointer;
+        transition: background-color .12s var(--ease);
+        &:active:not(:disabled) { background: var(--n2); }
+        svg { flex: none; width: 18px; height: 18px; color: var(--n6); }
+        &.is-here { color: var(--n9); cursor: default; }
+        &.is-locked { color: var(--n6); cursor: default; }
+    }
+    .rd-travel-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rd-travel-mark { color: var(--n7); font: 600 13px/1 var(--font-ui); }
+    .rd-travel-state { margin-left: auto; color: var(--n7); font: 500 13px/1 var(--font-ui); }
+    .rd-travel-row.is-here .rd-travel-state { color: var(--ok); }
+    .rd-travel-hint { margin: 12px 16px 16px; color: var(--n7); font: 400 13px/1.4 var(--font-ui); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    html.rd {
+        .rd-hub-btn:not(:disabled, .is-primary):hover,
+        .rd-quest-btn:not(:disabled, .is-primary):hover,
+        .rd-oak-item:not(.is-locked, .is-on):hover { background: var(--n3); }
+        .rd-board-refresh:not(:disabled):hover { color: var(--n9); }
+        .rd-travel-row:not(:disabled):hover { background: var(--n2); }
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html.rd {
+        .rd-hub-btn:not(:disabled):active,
+        .rd-quest-btn:not(:disabled):active,
+        .rd-board-refresh:not(:disabled):active,
+        .rd-oak-item:not(.is-locked):active { transform: scale(.97); }
+    }
+}
+
+@keyframes rd-badge-in { from { opacity: 0; transform: scale(.6); } }
+
+// ----- Damage figures: a tap on the foe answers where the finger is -----
+#rd-fx {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow: hidden;
+    pointer-events: none;
+}
+.rd-dmg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    color: #ecebf2;
+    font: 700 22px/1 'Barlow Semi Condensed', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .7);
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+    &.is-on { animation: rd-dmg .56s cubic-bezier(.23, 1, .32, 1) forwards; }
+}
+@keyframes rd-dmg {
+    0% { opacity: 1; transform: translate(-50%, -60%) scale(1.1); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -260%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .rd-dmg.is-on { animation: rd-dmg-fade .4s ease forwards; }
+    html.rd .rd-badge { animation: none; }
+}
+@keyframes rd-dmg-fade {
+    0% { opacity: 1; transform: translate(-50%, -100%); }
+    100% { opacity: 0; transform: translate(-50%, -100%); }
+}
+
+// ----- Combat on phones: the automation toggles sit in the thumb zone -----
+// They float above the tab bar (where the mini bar sits on the other pages); the fight
+// and the foe's figures keep the top of the screen, which the eye reads but the thumb
+// rarely reaches. When the battle is folded, the mini bar takes that place and the
+// toggles go back above the fight.
+@media (max-width: 1099.98px) {
+    html.rd #rd-shell:not(.has-mini) #rd-main[data-page='combat'] {
+        padding-bottom: ~"calc(var(--nav-h) + var(--safe-b) + 76px)";
+        #rd-quick {
+            position: fixed;
+            left: ~"calc(8px + env(safe-area-inset-left, 0px))";
+            right: ~"calc(8px + env(safe-area-inset-right, 0px))";
+            bottom: ~"calc(var(--nav-h) + var(--safe-b) + 8px)";
+            z-index: 72;
+            max-width: 744px;
+            margin: 0 auto;
+            padding: 6px;
+            border: 1px solid var(--n3);
+            border-radius: 26px;
+            // Opaque like the mini bar: text scrolling underneath never shows through.
+            background: var(--n1);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, .5);
+            .rd-chip { min-height: 44px; border-radius: 22px; }
+        }
+        #rd-foehead { padding-top: 12px; }
+    }
+}

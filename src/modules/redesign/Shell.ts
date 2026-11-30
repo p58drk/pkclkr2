@@ -778,7 +778,12 @@ export default class RedesignShell {
             if (dy < -40 || (dy < -8 && velocity > 0.11)) {
                 t.style.transform = 'translate3d(0, -120%, 0)';
                 t.style.opacity = '0';
-                window.setTimeout(() => { w.$(t).toast('hide'); t.remove(); }, 200);
+                // Hidden, not removed: the game removes it by id on its own timer, and threw
+                // when the node was already gone.
+                window.setTimeout(() => {
+                    w.$(t).toast('hide');
+                    t.style.display = 'none';
+                }, 200);
             } else {
                 t.style.transform = '';
                 t.style.opacity = '';
