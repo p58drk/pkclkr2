@@ -38,7 +38,7 @@ const TEXT = {
         travelHint: 'Touchez un lieu pour y aller.', changeRegion: 'Autre région : utilisez la carte',
         oakEquip: 'Équiper', oakActive: 'actifs', oakLevel: 'Niv.', oakLocked: 'Bloqué', loadouts: 'Préréglages',
         oakHint: 'Touchez un objet pour l’équiper ou le retirer.',
-        auto: 'Auto', planted: 'en culture',
+        auto: 'Auto', plots: 'parcelles', replant: 'replante',
         manage: 'Gérer', eggsFree: 'libres', nextRipe: 'Prochaine dans', buySlot: 'Emplacement',
         mineFound: 'Trésors trouvés', mineSearching: 'Recherche d’une mine', mineNone: 'Aucune mine en cours',
         dailyShort: 'Du jour', linesShort: 'Histoires', achShort: 'Succès', toClaim: 'à réclamer', inProgress: 'en cours',
@@ -60,7 +60,7 @@ const TEXT = {
         travelHint: 'Tap a place to go there.', changeRegion: 'Other region: use the map',
         oakEquip: 'Equip', oakActive: 'active', oakLevel: 'Lv', oakLocked: 'Locked', loadouts: 'Loadouts',
         oakHint: 'Tap an item to equip or remove it.',
-        auto: 'Auto', planted: 'planted',
+        auto: 'Auto', plots: 'plots', replant: 'replants',
         manage: 'Manage', eggsFree: 'free', nextRipe: 'Next in', buySlot: 'Slot',
         mineFound: 'Treasures found', mineSearching: 'Looking for a mine', mineNone: 'No mine in progress',
         dailyShort: 'Daily', linesShort: 'Quest lines', achShort: 'Achievements', toClaim: 'to claim', inProgress: 'in progress',
@@ -166,14 +166,19 @@ const farm = ko.pureComputed(() => safe(() => {
     });
     const FarmController = g('FarmController');
     const berry = FarmController?.selectedBerry?.();
+    // Under auto harvest (above all with instant growth) a plot goes empty, planted and ripe
+    // within a second, and the game's own mutations fill empty plots now and then: the card
+    // shows only what does not move (unlocked plots, the berry replanted).
+    const unlocked = cells.filter((c) => c !== 'locked').length;
+    const mode = auto ? Automation.find('autoFarm')?.options?.mode?.() : '';
     return {
         auto,
-        // Under auto harvest a ripe plot is replanted within a tick: draw it as growing.
-        cells: auto ? cells.map((c) => (c === 'ripe' ? 'growing' : c)) : cells,
+        unlocked,
+        replant: auto && mode !== 'none' && mode !== 'same' && berry !== undefined && BerryType ? BerryType[berry] : '',
+        cells: auto ? cells.map((c) => (c === 'locked' ? c : 'auto')) : cells,
         ripe: auto ? 0 : ripe,
         empty,
         growing,
-        planted: ripe + growing,
         next: !auto && Number.isFinite(next) && next > 0 ? `${t('nextRipe')} ${formatTime(next)}` : '',
         berryName: berry !== undefined && BerryType ? BerryType[berry] : '',
         canPlant: !auto && empty > 0 && berry !== undefined && f.hasBerry(berry),

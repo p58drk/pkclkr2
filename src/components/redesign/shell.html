@@ -401,8 +401,8 @@
                         </button>
                         <div class="rd-farm-text">
                             <!-- ko if: RedesignPages.farm().auto -->
-                            <b data-bind="text: RedesignPages.t('auto') + ' · ' + RedesignPages.farm().planted + ' ' + RedesignPages.t('planted')"></b>
-                            <span data-bind="text: RedesignPages.farm().empty + ' ' + RedesignPages.t('emptyPlots')"></span>
+                            <b data-bind="text: RedesignPages.t('auto') + ' · ' + RedesignPages.farm().unlocked + ' ' + RedesignPages.t('plots')"></b>
+                            <!-- ko if: RedesignPages.farm().replant --><span data-bind="text: RedesignPages.t('replant') + ' ' + RedesignPages.farm().replant"></span><!-- /ko -->
                             <!-- /ko -->
                             <!-- ko ifnot: RedesignPages.farm().auto -->
                             <b class="rd-num" data-bind="text: RedesignPages.farm().ripe + ' ' + RedesignPages.t('ripe'), css: { 'is-ok': RedesignPages.farm().ripe > 0 }"></b>
