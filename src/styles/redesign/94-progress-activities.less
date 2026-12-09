@@ -258,18 +258,24 @@ html.rd {
     }
     .rd-event-lines { padding-bottom: 8px; }
 
-    // Achievements: the tracked one.
+    // Achievements: the tracked one, its tier, then « almost there ».
     .rd-track {
         display: grid;
         grid-template-columns: auto 1fr;
         align-items: center;
         gap: 12px 14px;
-        margin: 0 16px 8px;
+        margin: 0 16px 4px;
         padding: 14px;
         border-radius: var(--radius);
         background: var(--n2);
         .rd-ring { --ring: 60px; }
         .rd-ring-c { font-size: 14px; }
+        &.is-empty { grid-template-columns: 1fr; }
+        &.is-done {
+            .rd-ring-fill { stroke: var(--ok); }
+            .rd-ring-c, .rd-track-text > small:first-child { color: var(--ok); }
+        }
+        &.is-new { animation: rd-track-in .45s var(--ease); }
     }
     .rd-track-text {
         display: grid;
@@ -277,15 +283,96 @@ html.rd {
         min-width: 0;
         > small:first-child { color: var(--n7); font: 600 11px/1.2 var(--font-fig); letter-spacing: .08em; text-transform: uppercase; }
         b { color: var(--n9); font: 600 16px/1.2 var(--font-ui); }
-        span { color: var(--n7); font: 500 13px/1.35 var(--font-ui); }
-        small.rd-num { color: var(--n9); font: 600 13px/1.2 var(--font-fig); }
+        > span:not(.rd-track-meta) { color: var(--n7); font: 500 13px/1.35 var(--font-ui); }
+    }
+    .rd-track-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
+        margin-top: 2px;
+        small { color: var(--n9); font: 600 13px/1.2 var(--font-fig); }
+    }
+    .rd-tiers { display: inline-flex; align-items: center; gap: 6px; small { color: var(--n7); } }
+    .rd-tier-dots {
+        display: inline-flex;
+        gap: 3px;
+        i { width: 6px; height: 6px; border-radius: 50%; background: var(--n4); }
+        i[data-t='done'] { background: var(--ok); }
+        i[data-t='current'] { background: var(--n9); }
     }
     .rd-track-actions {
         grid-column: 1 / -1;
         display: flex;
         gap: 8px;
-        .rd-hub-btn { flex: 1; min-height: 40px; }
+        .rd-hub-btn { flex: 1; min-width: 0; min-height: 40px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rd-hub-btn > span { overflow: hidden; text-overflow: ellipsis; }
+        svg { flex: none; width: 16px; height: 16px; }
     }
+
+    .rd-nearly-head {
+        padding: 16px 12px 8px 16px;
+        .rd-psec-title { margin: 0 auto 0 0; }
+    }
+    .rd-seg {
+        display: inline-flex;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 10px;
+        background: var(--n2);
+        button {
+            min-height: 32px;
+            padding: 0 10px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--n7);
+            font: 500 13px/1 var(--font-ui);
+            cursor: pointer;
+            &[aria-pressed='true'] { background: var(--n4); color: var(--n9); }
+        }
+    }
+    .rd-psec-achievements .rd-empty { margin: 0 16px 12px; }
+
+    // « Almost there »: tap the card to track it; « Y aller » when it has a place.
+    .rd-cardgrid > li.rd-acard {
+        flex-direction: column;
+        border-radius: var(--radius);
+        background: var(--n2);
+        transition: background-color .15s var(--ease), box-shadow .2s var(--ease), opacity .2s var(--ease);
+        &.is-tracked { box-shadow: inset 0 0 0 1px var(--n7); }
+        &.is-done {
+            .rd-ring-fill { stroke: var(--ok); }
+            .rd-ring-c, .rd-acard-state { color: var(--ok); }
+            .rd-acard-main { cursor: default; }
+        }
+    }
+    .rd-acard-main {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+        padding: 12px 12px 4px;
+        border: 0;
+        background: transparent;
+        color: var(--n9);
+        text-align: left;
+        cursor: pointer;
+        transition: transform .12s var(--ease);
+        .rd-qcard-desc { -webkit-line-clamp: 2; }
+    }
+    .rd-acard-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        min-height: 40px;
+        padding: 0 4px 2px 12px;
+    }
+    .rd-acard-state { color: var(--n6); font: 500 12px/1 var(--font-ui); }
+    .rd-acard.is-tracked .rd-acard-state { color: var(--n9); font-weight: 600; }
+    .rd-acard-go { min-height: 36px; font-size: 13px; }
 
     // ===== Activities =====
     // The game's modules stay bound but out of sight: the cards replace them.
@@ -442,7 +529,9 @@ html.rd {
     html.rd {
         .rd-ringtab:not([aria-selected='true']):hover,
         .rd-line-head:hover { background: var(--n2); }
-        .rd-qcard:not([aria-disabled='true']):hover { background: var(--n3); }
+        .rd-qcard:not([aria-disabled='true']):hover,
+        .rd-cardgrid > li.rd-acard:hover { background: var(--n3); }
+        .rd-seg button:not([aria-pressed='true']):hover { color: var(--n9); }
         .rd-text-btn:not(:disabled):hover { background: var(--n2); }
         .rd-act .rd-text-btn:not(:disabled):hover { background: var(--n3); }
         .rd-act .rd-hub-btn:not(:disabled, .is-primary):hover,
@@ -454,9 +543,15 @@ html.rd {
     html.rd {
         .rd-ringtab:active,
         .rd-qcard:not([aria-disabled='true']):active,
-        .rd-egg:active { transform: scale(.97); }
+        .rd-egg:active,
+        .rd-acard-main:active { transform: scale(.97); }
     }
 }
 @media (prefers-reduced-motion: reduce) {
     html.rd .rd-ring-fill { transition: none; }
+    html.rd .rd-track.is-new { animation: none; }
+}
+// The tracked card answers a tap on « almost there »: a short lift of its surface.
+@keyframes rd-track-in {
+    from { background: var(--n4); }
 }

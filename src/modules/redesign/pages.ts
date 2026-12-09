@@ -43,8 +43,10 @@ const TEXT = {
         mineFound: 'Trésors trouvés', mineSearching: 'Recherche d’une mine', mineNone: 'Aucune mine en cours',
         dailyShort: 'Du jour', linesShort: 'Histoires', achShort: 'Succès', toClaim: 'à réclamer', inProgress: 'en cours',
         step: 'Étape', paused: 'En pause', noLines: 'Aucune histoire en cours. Les nouvelles s’ouvrent aux tableaux d’affichage des villes et au fil de l’aventure.',
-        tracked: 'Succès suivi', noTracked: 'Aucun succès suivi', change: 'Changer', choose: 'Choisir',
-        nearly: 'Presque débloqués', track: 'Suivre', eventLines: 'Histoires d’événement', allQuests: 'Liste',
+        tracked: 'Succès suivi', noTracked: 'Aucun succès suivi',
+        nearly: 'Presque débloqués', track: 'Suivre', trackedPill: 'Suivi', tier: 'Palier', unlocked: 'Débloqué',
+        nextUp: 'Suivre : ', allFilter: 'Tous', mapFilter: 'Sur la carte', trackHint: 'Touchez un succès ci-dessous pour le suivre.',
+        noNearly: 'Rien à moins de 100 % ici pour l’instant.', eventLines: 'Histoires d’événement', allQuests: 'Liste',
     },
     en: {
         hatchery: 'Day Care', farm: 'Farm', mine: 'Underground',
@@ -65,8 +67,10 @@ const TEXT = {
         mineFound: 'Treasures found', mineSearching: 'Looking for a mine', mineNone: 'No mine in progress',
         dailyShort: 'Daily', linesShort: 'Quest lines', achShort: 'Achievements', toClaim: 'to claim', inProgress: 'in progress',
         step: 'Step', paused: 'Paused', noLines: 'No quest line in progress. New ones open at town bulletin boards and along the adventure.',
-        tracked: 'Tracked achievement', noTracked: 'No achievement tracked', change: 'Change', choose: 'Choose',
-        nearly: 'Almost there', track: 'Track', eventLines: 'Event quest lines', allQuests: 'List',
+        tracked: 'Tracked achievement', noTracked: 'No achievement tracked',
+        nearly: 'Almost there', track: 'Track', trackedPill: 'Tracked', tier: 'Tier', unlocked: 'Unlocked',
+        nextUp: 'Track: ', allFilter: 'All', mapFilter: 'On the map', trackHint: 'Tap an achievement below to track it.',
+        noNearly: 'Nothing in progress here yet.', eventLines: 'Event quest lines', allQuests: 'List',
     },
 };
 type TextKey = keyof typeof TEXT.en;
@@ -331,20 +335,81 @@ const tracked = ko.pureComputed(() => safe(() => {
     const tr = g('App').game.achievementTracker;
     return tr.hasTrackedAchievement() ? tr.trackedAchievement() : null;
 }, null));
-const nearlyDone = ko.pureComputed(() => safe(() => {
-    const current = tracked();
-    return listedAchievements()
-        .filter((a: any) => !a.unlocked() && a !== current)
+// Tiers: the same requirement with another threshold (same class, same settings, compared
+// field by field so a filter function or a route keeps tiers apart).
+const sameRequirement = (p: any, q: any) => {
+    if (p === q) return true;
+    if (!p || !q || p.constructor !== q.constructor) return false;
+    const keys = new Set([...Object.keys(p), ...Object.keys(q)]);
+    keys.delete('requiredValue');
+    return [...keys].every((k) => p[k] === q[k]);
+};
+const tiersOf = (a: any) => {
+    const Secret = g('SecretAchievement');
+    return (g('AchievementHandler')?.achievementList ?? [])
+        .filter((x: any) => sameRequirement(x.property, a.property) && !(Secret && x instanceof Secret))
+        .sort((x: any, y: any) => x.property.requiredValue - y.property.requiredValue);
+};
+const trackedTiers = ko.pureComputed(() => safe(() => {
+    const a = tracked();
+    if (!a) return null;
+    const tiers = tiersOf(a);
+    if (tiers.length < 2) return null;
+    return {
+        index: tiers.indexOf(a) + 1,
+        total: tiers.length,
+        dots: tiers.map((x: any) => (x === a ? 'current' : x.unlocked() ? 'done' : 'todo')),
+    };
+}, null));
+const trackedDone = ko.pureComputed(() => safe(() => !!tracked()?.unlocked(), false));
+// A tap on a card says so at once: the tracked card lights up briefly.
+const justTracked = ko.observable(false);
+let justTimer = 0;
+
+// « Almost there »: a list that holds still while it is on screen. Built when the section
+// opens and when its filter changes; only the percentages move meanwhile. A tracked card
+// stays in place, marked, and an achievement unlocked meanwhile stays too, ticked off.
+// « On the map » keeps the ones not started yet: going there starts them.
+const nearlyFilter = ko.observable<'all' | 'map'>('all');
+const nearlyList = ko.observableArray<any>([]);
+const destinationFor = (a: any) => safe(() => w.RedesignShell.destinationFor(a), null);
+const buildNearly = () => safe(() => {
+    const current = tracked.peek();
+    const onMap = nearlyFilter.peek() === 'map';
+    const list = ko.ignoreDependencies(() => listedAchievements()
+        .filter((a: any) => !a.unlocked() && a !== current && (!onMap || destinationFor(a)))
         .map((a: any) => ({ a, f: achievementFraction(a) }))
-        .filter((x: any) => x.f > 0 && x.f < 1)
-        .sort((x: any, y: any) => y.f - x.f)
+        .filter((x: any) => (onMap ? x.f >= 0 : x.f > 0) && x.f < 1)
+        .sort((x: any, y: any) => y.f - x.f || x.a.property.requiredValue - y.a.property.requiredValue)
+        // One card per tiered achievement: its next tier (the closest one).
+        .filter((x: any, i: number, all: any[]) => !all.slice(0, i).some((y: any) => sameRequirement(y.a.property, x.a.property)))
         .slice(0, 6)
-        .map((x: any) => x.a);
-}, [] as any[])).extend({ rateLimit: 2000 });
-const track = (a: any) => safe(() => { g('App').game.achievementTracker.trackAchievement(a); return true; }, false);
+        .map((x: any) => x.a));
+    nearlyList(list);
+    return true;
+}, false);
+const setNearlyFilter = (f: 'all' | 'map') => { nearlyFilter(f); buildNearly(); };
+const isTracked = (a: any) => tracked() === a;
+const track = (a: any) => safe(() => {
+    if (tracked.peek() === a || a.unlocked()) return true;
+    g('App').game.achievementTracker.trackAchievement(a);
+    justTracked(true);
+    window.clearTimeout(justTimer);
+    justTimer = window.setTimeout(() => justTracked(false), 700);
+    return true;
+}, false);
+// The tracked achievement is done and has no next tier: offer the closest one instead.
+const suggestion = ko.pureComputed(() => (trackedDone() ? nearlyList().find((a: any) => a !== tracked() && !a.unlocked()) ?? null : null));
+const goTo = (a: any) => safe(() => w.RedesignShell.travelTo(a), false);
 const openAchievements = () => {
     try { g('AchievementHandler').filterAchievementList(true); w.$('#achievementsModal').modal('show'); } catch { /* not ready */ }
 };
+function watchNearly() {
+    const shell = w.RedesignShell;
+    if (!shell) return;
+    const visible = () => shell.page() === 'progress' && shell.progressTab() === 'achievements';
+    ko.computed(() => { if (visible()) buildNearly(); });
+}
 
 // ----- Items: every Oak item as a tile, tap to equip -----
 const oakItems = ko.pureComputed(() => safe(() => {
@@ -518,8 +583,17 @@ const RedesignPages = {
     openLine,
     toggleLine,
     tracked,
-    nearlyDone,
+    trackedTiers,
+    trackedDone,
+    justTracked,
+    nearlyFilter,
+    nearlyList,
+    setNearlyFilter,
+    destinationFor,
+    isTracked,
     track,
+    suggestion,
+    goTo,
     openAchievements,
     questBoard,
     questRows,
@@ -548,7 +622,7 @@ Object.assign(window, { RedesignPages });
 if (localStorage.getItem('rd.enabled') !== '0') {
     // Before Knockout binds the Pokémon list, so the search reaches its lazy loader.
     GameLoadState.onLoadState(GameLoadState.states.initialized, () => patchPartySearch());
-    GameLoadState.onLoadState(GameLoadState.states.running, () => ready(true));
+    GameLoadState.onLoadState(GameLoadState.states.running, () => { ready(true); watchNearly(); });
     const boot = () => {
         foeTapFeedback();
         // Oak item tiles live in the Oak items module, under its header (before bindings).

@@ -228,36 +228,60 @@
 
             <!-- Achievements: the tracked one, then the closest ones (tap to track). -->
             <section class="rd-psec rd-psec-achievements">
-                <div class="rd-track">
+                <div class="rd-track" data-bind="css: { 'is-done': RedesignPages.trackedDone(), 'is-new': RedesignPages.justTracked(), 'is-empty': !RedesignPages.tracked() }">
                     <!-- ko if: RedesignPages.tracked() -->
-                    <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.achievementFraction(RedesignPages.tracked()), c: () => RedesignPages.percent(RedesignPages.achievementFraction(RedesignPages.tracked())) } } --><!-- /ko -->
+                    <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.achievementFraction(RedesignPages.tracked()), c: () => RedesignPages.trackedDone() ? '✓' : RedesignPages.percent(RedesignPages.achievementFraction(RedesignPages.tracked())) } } --><!-- /ko -->
                     <div class="rd-track-text">
-                        <small data-bind="text: RedesignPages.t('tracked')"></small>
+                        <small data-bind="text: RedesignPages.trackedDone() ? RedesignPages.t('unlocked') : RedesignPages.t('tracked')"></small>
                         <b data-bind="text: RedesignPages.tracked().displayName"></b>
                         <span data-bind="text: RedesignPages.tracked().description"></span>
-                        <small class="rd-num" data-bind="text: RedesignPages.tracked().getProgressText()"></small>
+                        <span class="rd-track-meta">
+                            <small class="rd-num" data-bind="text: RedesignPages.tracked().getProgressText()"></small>
+                            <!-- ko if: RedesignPages.trackedTiers() -->
+                            <span class="rd-tiers" data-bind="attr: { 'aria-label': RedesignPages.t('tier') + ' ' + RedesignPages.trackedTiers().index + '/' + RedesignPages.trackedTiers().total }">
+                                <small class="rd-num" aria-hidden="true" data-bind="text: RedesignPages.t('tier') + ' ' + RedesignPages.trackedTiers().index + '/' + RedesignPages.trackedTiers().total"></small>
+                                <span class="rd-tier-dots" aria-hidden="true" data-bind="foreach: RedesignPages.trackedTiers().dots"><i data-bind="attr: { 'data-t': $data }"></i></span>
+                            </span>
+                            <!-- /ko -->
+                        </span>
                     </div>
+                    <!-- ko if: RedesignPages.suggestion() || (!RedesignPages.trackedDone() && RedesignShell.trackedDestination()) -->
                     <div class="rd-track-actions">
-                        <!-- ko if: RedesignShell.trackedDestination() -->
-                        <button type="button" class="rd-hub-btn is-primary" data-bind="click: () => RedesignShell.travelTo(RedesignPages.tracked()), text: RedesignShell.label('goThere')"></button>
+                        <!-- ko if: !RedesignPages.trackedDone() && RedesignShell.trackedDestination() -->
+                        <button type="button" class="rd-hub-btn is-primary" data-bind="click: () => RedesignPages.goTo(RedesignPages.tracked())">
+                            <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-map"></use></svg>
+                            <span data-bind="text: RedesignShell.label('goThere')"></span>
+                        </button>
                         <!-- /ko -->
-                        <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.openAchievements(), text: RedesignPages.t('change')"></button>
+                        <!-- ko if: RedesignPages.suggestion() -->
+                        <button type="button" class="rd-hub-btn is-primary" data-bind="click: () => RedesignPages.track(RedesignPages.suggestion())">
+                            <span data-bind="text: RedesignPages.t('nextUp') + RedesignPages.suggestion().displayName"></span>
+                        </button>
+                        <!-- /ko -->
                     </div>
                     <!-- /ko -->
+                    <!-- /ko -->
                     <!-- ko ifnot: RedesignPages.tracked() -->
-                    <div class="rd-track-text"><b data-bind="text: RedesignPages.t('noTracked')"></b></div>
-                    <div class="rd-track-actions">
-                        <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.openAchievements(), text: RedesignPages.t('choose')"></button>
+                    <div class="rd-track-text">
+                        <b data-bind="text: RedesignPages.t('noTracked')"></b>
+                        <span data-bind="text: RedesignPages.t('trackHint')"></span>
                     </div>
                     <!-- /ko -->
                 </div>
-                <!-- ko if: RedesignShell.progressTab() === 'achievements' && RedesignPages.nearlyDone().length -->
-                <h3 class="rd-psec-title" data-bind="text: RedesignPages.t('nearly')"></h3>
-                <ul class="rd-cardgrid" data-bind="foreach: RedesignPages.nearlyDone">
-                    <li>
-                        <button type="button" class="rd-qcard" data-bind="click: () => RedesignPages.track($data), attr: { title: RedesignPages.t('track') }">
+
+                <header class="rd-psec-head rd-nearly-head">
+                    <h3 class="rd-psec-title" data-bind="text: RedesignPages.t('nearly')"></h3>
+                    <div class="rd-seg" role="group">
+                        <button type="button" data-bind="click: () => RedesignPages.setNearlyFilter('all'), attr: { 'aria-pressed': RedesignPages.nearlyFilter() === 'all' ? 'true' : 'false' }, text: RedesignPages.t('allFilter')"></button>
+                        <button type="button" data-bind="click: () => RedesignPages.setNearlyFilter('map'), attr: { 'aria-pressed': RedesignPages.nearlyFilter() === 'map' ? 'true' : 'false' }, text: RedesignPages.t('mapFilter')"></button>
+                    </div>
+                </header>
+                <p class="rd-empty" data-bind="visible: !RedesignPages.nearlyList().length, text: RedesignPages.t('noNearly')"></p>
+                <ul class="rd-cardgrid" data-bind="foreach: RedesignPages.nearlyList">
+                    <li class="rd-acard" data-bind="css: { 'is-tracked': RedesignPages.isTracked($data), 'is-done': $data.unlocked() }">
+                        <button type="button" class="rd-acard-main" data-bind="click: () => RedesignPages.track($data), attr: { 'aria-pressed': RedesignPages.isTracked($data) ? 'true' : 'false' }">
                             <span class="rd-qcard-top">
-                                <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.achievementFraction($data), c: () => RedesignPages.percent(RedesignPages.achievementFraction($data)) } } --><!-- /ko -->
+                                <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.achievementFraction($data), c: () => $data.unlocked() ? '✓' : RedesignPages.percent(RedesignPages.achievementFraction($data)) } } --><!-- /ko -->
                                 <span class="rd-qcard-side">
                                     <b class="rd-qcard-name" data-bind="text: $data.displayName"></b>
                                     <small class="rd-qcard-reward rd-num" data-bind="text: $data.getProgressText()"></small>
@@ -265,9 +289,17 @@
                             </span>
                             <span class="rd-qcard-desc" data-bind="text: $data.description"></span>
                         </button>
+                        <div class="rd-acard-foot">
+                            <span class="rd-acard-state" data-bind="text: $data.unlocked() ? RedesignPages.t('unlocked') : RedesignPages.isTracked($data) ? RedesignPages.t('trackedPill') : RedesignPages.t('track')"></span>
+                            <!-- ko if: RedesignPages.destinationFor($data) -->
+                            <button type="button" class="rd-text-btn rd-acard-go" data-bind="click: () => RedesignPages.goTo($data), attr: { 'aria-label': RedesignShell.label('goThere') + ' : ' + $data.displayName }">
+                                <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-map"></use></svg>
+                                <span data-bind="text: RedesignShell.label('goThere')"></span>
+                            </button>
+                            <!-- /ko -->
+                        </div>
                     </li>
                 </ul>
-                <!-- /ko -->
                 <button type="button" class="rd-text-btn rd-psec-more" data-bind="click: () => RedesignPages.openAchievements()">
                     <span data-bind="text: RedesignShell.label('achievementsAll')"></span>
                     <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-right"></use></svg>
