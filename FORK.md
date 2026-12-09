@@ -93,6 +93,7 @@ Les pages suivent des pratiques de jeu mobile plutôt que la mise en page d'orig
 | Où | Quoi |
 |---|---|
 | Barre du haut | Toucher le nom du lieu ouvre la feuille **Voyager** : routes, puis villes et donjons de la région, avec ● / ✶ et cadenas. Changer de région reste sur la carte. |
+| Compteur Pokédex | En haut à droite : formes attrapées sur le total des formes des régions sorties (variantes, Méga, Gigamax, formes régionales et d’événement comprises ; une forme sans région ou d’ID ≤ 0 s’ajoute au total une fois attrapée), puis formes shiny. Les espèces (formes regroupées) sont dans l’info-bulle. Code : `dexStats` dans `Shell.ts`. |
 | Onglets | Pastilles : quêtes à réclamer (Progrès), œufs prêts + baies mûres (Activités). |
 | Combat | Interrupteurs d'automatisation dans une barre en bas, au-dessus des onglets (dans la zone du pouce). Un toucher sur l'ennemi le fait réagir et affiche les dégâts du clic à l'endroit touché. |
 | Progrès › Quêtes | Quêtes du jour dans la page : réclamables d'abord, Commencer / Réclamer sur la ligne, emplacements et niveau, nouvelles quêtes (confirmation seulement si des quêtes en cours seraient perdues). |

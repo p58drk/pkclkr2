@@ -8,6 +8,9 @@ import GameLoadState from '../utilities/GameLoadState';
 import Information from '../utilities/Information';
 import { label, LabelKey, typeLabel } from './labels';
 import Automation from './automation/Automation';
+import { MAX_AVAILABLE_REGION, MaxIDPerRegion, Region } from '../GameConstants';
+import { pokemonList } from '../pokemons/PokemonList';
+import { calcNativeRegion } from '../pokemons/PokemonHelper';
 
 const w = window as any;
 
@@ -288,24 +291,69 @@ export default class RedesignShell {
         window.setInterval(() => RedesignShell.checkForUpdate(), 10 * 60 * 1000);
     }
 
-    // Pokédex counter in the top bar: distinct species caught (forms count once) out of
-    // every species in the game, and species caught shiny. Recomputed at most once a second.
+    // Every Pokédex entry the game can hand out in its released regions: base forms,
+    // regional forms, Megas, Gigantamax, event and other variants. Entries without a
+    // region, or with an ID of 0 or below, are hidden in the game's Pokédex until caught,
+    // so they only join the total once caught. Built once, the list never changes.
+    private static dexEntries: Set<number> | null = null;
+
+    private static releasedDexEntries(): Set<number> {
+        if (!RedesignShell.dexEntries) {
+            RedesignShell.dexEntries = new Set(pokemonList
+                .filter((p) => {
+                    if (p.id <= 0) return false;
+                    const region = calcNativeRegion(p.name);
+                    return region !== Region.none && region <= MAX_AVAILABLE_REGION;
+                })
+                .map((p) => p.id));
+        }
+        return RedesignShell.dexEntries;
+    }
+
+    // Pokédex counter in the top bar: every form caught (each variant counts) out of every
+    // form in the game, and every form caught shiny. Species counts (forms merged) stay in
+    // the tooltip. Recomputed at most once a second.
     static dexStats = ko.pureComputed(() => {
         const r = RedesignShell.refs();
         const party = r?.App?.game?.party;
         if (!party) return null;
+        const entries = RedesignShell.releasedDexEntries();
         const caught = new Set<number>();
         const shiny = new Set<number>();
+        const species = new Set<number>();
+        const speciesShiny = new Set<number>();
+        let extra = 0;
         party.caughtPokemon.forEach((p: any) => {
-            const id = Math.floor(p.id);
-            if (id <= 0) return;
+            const id = p.id;
+            if (caught.has(id)) return;
             caught.add(id);
+            if (!entries.has(id)) extra++;
             if (p.shiny) shiny.add(id);
+            const base = Math.floor(id);
+            if (base > 0) {
+                species.add(base);
+                if (p.shiny) speciesShiny.add(base);
+            }
         });
-        const GC = w.GameConstants;
-        const total = GC?.MaxIDPerRegion?.[GC.MAX_AVAILABLE_REGION] ?? 1025;
-        return { caught: caught.size, total, shiny: shiny.size };
+        return {
+            caught: caught.size,
+            total: entries.size + extra,
+            shiny: shiny.size,
+            species: species.size,
+            speciesTotal: MaxIDPerRegion[MAX_AVAILABLE_REGION],
+            speciesShiny: speciesShiny.size,
+        };
     }).extend({ rateLimit: 1000 });
+
+    // Tooltip and screen reader text of the Pokédex counter.
+    static dexText(key: 'dexTitle' | 'dexSr'): string {
+        const d = RedesignShell.dexStats();
+        if (!d) return '';
+        const n = RedesignShell.formatNumber;
+        return label(key)
+            .replace('{c}', n(d.caught)).replace('{t}', n(d.total)).replace('{s}', n(d.shiny))
+            .replace('{sc}', n(d.species)).replace('{st}', n(d.speciesTotal)).replace('{ss}', n(d.speciesShiny));
+    }
 
     // ----- Mine treasures: sell from the list -----
     static treasureFilter = ko.observable<'sell' | 'all'>('sell');

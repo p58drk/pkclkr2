@@ -35,7 +35,10 @@ html.rd {
         transition: opacity .12s var(--ease);
         &:active { opacity: .6; }
         &:focus-visible { outline: 2px solid var(--n9); outline-offset: 2px; }
-        b { display: inline-flex; align-items: center; gap: 4px; }
+        b { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+        // A long place name ends in an ellipsis and keeps its mark and chevron.
+        b > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        .rd-mark { flex: none; }
     }
     .rd-where-chev { flex: none; width: 16px; height: 16px; color: var(--n7); stroke-width: 2.4; }
 

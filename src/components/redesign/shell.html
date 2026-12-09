@@ -24,10 +24,10 @@
             </b>
         </div>
         <!-- ko if: RedesignShell.dexStats() -->
-        <div class="rd-dex" data-bind="attr: { title: RedesignShell.label('dexTitle') }">
+        <div class="rd-dex" data-bind="attr: { title: RedesignShell.dexText('dexTitle') }">
             <span class="rd-dex-item"><img src="assets/images/pokeball/Pokeball.svg" alt="" aria-hidden="true"><b class="rd-num" data-bind="text: RedesignShell.formatNumber(RedesignShell.dexStats().caught)"></b><small class="rd-num" data-bind="text: '/' + RedesignShell.formatNumber(RedesignShell.dexStats().total)"></small></span>
             <span class="rd-dex-item"><span class="rd-dex-star" aria-hidden="true">✶</span><b class="rd-num" data-bind="text: RedesignShell.formatNumber(RedesignShell.dexStats().shiny)"></b></span>
-            <span class="sr-only" data-bind="text: RedesignShell.label('dexSr').replace('{c}', RedesignShell.dexStats().caught).replace('{t}', RedesignShell.dexStats().total).replace('{s}', RedesignShell.dexStats().shiny)"></span>
+            <span class="sr-only" data-bind="text: RedesignShell.dexText('dexSr')"></span>
         </div>
         <!-- /ko -->
         <button type="button" class="rd-icon-btn rd-top-menu" data-bind="click: () => RedesignShell.toggleMenu(), attr: { 'aria-label': RedesignShell.page() === 'menu' ? RedesignShell.label('close') : RedesignShell.label('menu'), 'aria-expanded': RedesignShell.page() === 'menu' ? 'true' : 'false' }, css: { 'is-active': RedesignShell.page() === 'menu' }">
