@@ -333,7 +333,7 @@
                             <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-right"></use></svg>
                         </button>
                     </header>
-                    <ol class="rd-eggrings" data-bind="foreach: RedesignPages.eggSlots">
+                    <ol class="rd-eggrings" data-bind="foreach: RedesignPages.eggSlots, css: { 'is-auto': RedesignPages.hatchery().auto }">
                         <li>
                             <button type="button" class="rd-egg" data-bind="css: { 'is-empty': $data.isNone(), 'is-ready': !$data.isNone() && $data.canHatch() }, click: () => $data.isNone() ? RedesignPages.openHatchery() : RedesignPages.hatchOne($index()), attr: { 'aria-label': $data.isNone() ? RedesignPages.t('eggsFree') : RedesignPages.percent(RedesignPages.eggProgress($data)) }">
                                 <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.eggProgress($data), c: () => '' } } --><!-- /ko -->
@@ -343,9 +343,15 @@
                         </li>
                     </ol>
                     <p class="rd-act-line">
+                        <!-- ko if: RedesignPages.hatchery().auto -->
+                        <b data-bind="text: RedesignPages.t('auto')"></b>
+                        <span data-bind="text: ' · ' + RedesignPages.hatchery().busy + ' ' + RedesignPages.t('eggsIncubating')"></span>
+                        <!-- /ko -->
+                        <!-- ko ifnot: RedesignPages.hatchery().auto -->
                         <b class="rd-num" data-bind="text: RedesignPages.hatchery().ready + ' ' + RedesignPages.t('eggsReady'), css: { 'is-ok': RedesignPages.hatchery().ready > 0 }"></b>
                         <span data-bind="text: ' · ' + RedesignPages.hatchery().incubating + ' ' + RedesignPages.t('eggsIncubating')"></span>
                         <!-- ko if: RedesignPages.hatchery().free --><span data-bind="text: ' · ' + RedesignPages.hatchery().free + ' ' + RedesignPages.t('eggsFree')"></span><!-- /ko -->
+                        <!-- /ko -->
                         <!-- ko if: RedesignPages.hatchery().queue --><span data-bind="text: ' · ' + RedesignPages.hatchery().queue + ' ' + RedesignPages.t('queue')"></span><!-- /ko -->
                     </p>
                     <!-- ko if: RedesignPages.hatchery().ready > 0 || RedesignPages.hatchery().showBuy -->
@@ -394,9 +400,15 @@
                             <i data-bind="attr: { 'data-c': $data }"></i>
                         </button>
                         <div class="rd-farm-text">
+                            <!-- ko if: RedesignPages.farm().auto -->
+                            <b data-bind="text: RedesignPages.t('auto') + ' · ' + RedesignPages.farm().planted + ' ' + RedesignPages.t('planted')"></b>
+                            <span data-bind="text: RedesignPages.farm().empty + ' ' + RedesignPages.t('emptyPlots')"></span>
+                            <!-- /ko -->
+                            <!-- ko ifnot: RedesignPages.farm().auto -->
                             <b class="rd-num" data-bind="text: RedesignPages.farm().ripe + ' ' + RedesignPages.t('ripe'), css: { 'is-ok': RedesignPages.farm().ripe > 0 }"></b>
                             <span data-bind="text: RedesignPages.farm().growing + ' ' + RedesignPages.t('growing') + ' · ' + RedesignPages.farm().empty + ' ' + RedesignPages.t('emptyPlots')"></span>
                             <!-- ko if: RedesignPages.farm().next --><small class="rd-num" data-bind="text: RedesignPages.farm().next"></small><!-- /ko -->
+                            <!-- /ko -->
                         </div>
                     </div>
                     <!-- ko if: RedesignPages.farm().ripe > 0 || RedesignPages.farm().canPlant -->

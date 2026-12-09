@@ -8,7 +8,7 @@
 // - travel from the place name, as a list instead of a map to aim at.
 // Game rules are untouched: every action calls the game's own method.
 import GameLoadState from '../utilities/GameLoadState';
-import { lang } from './automation/Automation';
+import Automation, { lang } from './automation/Automation';
 
 const w = window as any;
 // Script-level globals (`App`, `player`, controllers) are not on window.
@@ -38,6 +38,7 @@ const TEXT = {
         travelHint: 'Touchez un lieu pour y aller.', changeRegion: 'Autre région : utilisez la carte',
         oakEquip: 'Équiper', oakActive: 'actifs', oakLevel: 'Niv.', oakLocked: 'Bloqué', loadouts: 'Préréglages',
         oakHint: 'Touchez un objet pour l’équiper ou le retirer.',
+        auto: 'Auto', planted: 'en culture',
         manage: 'Gérer', eggsFree: 'libres', nextRipe: 'Prochaine dans', buySlot: 'Emplacement',
         mineFound: 'Trésors trouvés', mineSearching: 'Recherche d’une mine', mineNone: 'Aucune mine en cours',
         dailyShort: 'Du jour', linesShort: 'Histoires', achShort: 'Succès', toClaim: 'à réclamer', inProgress: 'en cours',
@@ -59,6 +60,7 @@ const TEXT = {
         travelHint: 'Tap a place to go there.', changeRegion: 'Other region: use the map',
         oakEquip: 'Equip', oakActive: 'active', oakLevel: 'Lv', oakLocked: 'Locked', loadouts: 'Loadouts',
         oakHint: 'Tap an item to equip or remove it.',
+        auto: 'Auto', planted: 'planted',
         manage: 'Manage', eggsFree: 'free', nextRipe: 'Next in', buySlot: 'Slot',
         mineFound: 'Treasures found', mineSearching: 'Looking for a mine', mineNone: 'No mine in progress',
         dailyShort: 'Daily', linesShort: 'Quest lines', achShort: 'Achievements', toClaim: 'to claim', inProgress: 'in progress',
@@ -80,6 +82,10 @@ const formatTime = (seconds: number) => {
 };
 
 // ----- Activities: day care, farm and underground at a glance -----
+// While an activity's automation runs, « ready » lasts a tick: the card then shows a steady
+// state (no highlight, no collect button, no badge) instead of blinking with every tick.
+const autoOn = (id: string) => !!Automation.find(id)?.enabled();
+
 const hatchery = ko.pureComputed(() => safe(() => {
     const App = g('App');
     const b = App.game.breeding;
@@ -90,8 +96,11 @@ const hatchery = ko.pureComputed(() => safe(() => {
     const growing = filled.filter((e: any) => !e.canHatch());
     const canBuy = b.eggSlots < b.eggList.length;
     const cost = canBuy ? b.nextEggSlotCost() : null;
+    const auto = autoOn('autoHatch');
     return {
-        ready: readyEggs.length,
+        auto,
+        ready: auto ? 0 : readyEggs.length,
+        busy: filled.length,
         incubating: growing.length,
         free: eggs.length - filled.length,
         queue: b.queueList().length,
@@ -99,7 +108,7 @@ const hatchery = ko.pureComputed(() => safe(() => {
         canBuy: !!cost && App.game.wallet.hasAmount(cost),
         showBuy: !!cost,
     };
-}, null));
+}, null)).extend({ rateLimit: 500 });
 const eggSlots = ko.pureComputed(() => safe(() => {
     const b = g('App').game.breeding;
     return b.canAccess() ? b.eggList.slice(0, b.eggSlots) : [];
@@ -145,6 +154,7 @@ const farm = ko.pureComputed(() => safe(() => {
         if (p.isEmpty()) return 'empty';
         return p.stage() === PlotStage.Berry ? 'ripe' : 'growing';
     });
+    const auto = autoOn('autoFarm');
     const ripe = cells.filter((c) => c === 'ripe').length;
     const empty = cells.filter((c) => c === 'empty').length;
     const growing = cells.filter((c) => c === 'growing').length;
@@ -157,15 +167,18 @@ const farm = ko.pureComputed(() => safe(() => {
     const FarmController = g('FarmController');
     const berry = FarmController?.selectedBerry?.();
     return {
-        cells,
-        ripe,
+        auto,
+        // Under auto harvest a ripe plot is replanted within a tick: draw it as growing.
+        cells: auto ? cells.map((c) => (c === 'ripe' ? 'growing' : c)) : cells,
+        ripe: auto ? 0 : ripe,
         empty,
         growing,
-        next: Number.isFinite(next) && next > 0 ? `${t('nextRipe')} ${formatTime(next)}` : '',
+        planted: ripe + growing,
+        next: !auto && Number.isFinite(next) && next > 0 ? `${t('nextRipe')} ${formatTime(next)}` : '',
         berryName: berry !== undefined && BerryType ? BerryType[berry] : '',
-        canPlant: empty > 0 && berry !== undefined && f.hasBerry(berry),
+        canPlant: !auto && empty > 0 && berry !== undefined && f.hasBerry(berry),
     };
-}, null));
+}, null)).extend({ rateLimit: 500 });
 
 const harvestAll = () => safe(() => { g('App').game.farming.harvestAll(); return true; }, false);
 const plantAll = () => safe(() => {
@@ -189,7 +202,7 @@ const mine = ko.pureComputed(() => safe(() => {
         progress: m.itemsBuried ? m.itemsFound / m.itemsBuried : 0,
         line: `${t('mineFound')} ${m.itemsFound}/${m.itemsBuried}`,
     };
-}, null));
+}, null)).extend({ rateLimit: 500 });
 const openMine = () => {
     try { g('UndergroundController').openUndergroundModal(); } catch {
         try { w.$('#mineModal').modal('show'); } catch { /* not unlocked */ }

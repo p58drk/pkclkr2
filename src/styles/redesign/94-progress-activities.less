@@ -372,6 +372,12 @@ html.rd {
         &.is-empty .rd-ring-track { stroke-dasharray: 3 5; stroke: var(--n4); }
     }
 
+    // Under auto hatch, eggs come and go every second: no sweep, no green flash.
+    .rd-eggrings.is-auto .rd-egg {
+        .rd-ring-fill { stroke: var(--n7); transition: none; }
+        img { opacity: 1; }
+    }
+
     // Farm: the plots as a small map, figures beside it.
     .rd-farm { display: flex; align-items: center; gap: 14px; }
     .rd-plots {
