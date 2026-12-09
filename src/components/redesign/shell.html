@@ -119,64 +119,92 @@
             <div id="rd-slot-combat" class="rd-slot"></div>
         </section>
 
-        <section class="rd-page" id="rd-page-progress" data-bind="attr: { 'data-tab': RedesignShell.progressTab() }, css: { 'has-board': !!RedesignPages.questBoard() }">
+        <section class="rd-page" id="rd-page-progress" data-bind="attr: { 'data-tab': RedesignShell.progressTab() }">
             <h2 class="rd-page-title" data-bind="text: RedesignShell.label('progress')"></h2>
-            <div class="rd-tabs" role="tablist">
-                <button type="button" role="tab" data-bind="click: () => RedesignShell.progressTab('quests'), attr: { 'aria-selected': RedesignShell.progressTab() === 'quests' ? 'true' : 'false' }, text: RedesignShell.label('quests')"></button>
-                <button type="button" role="tab" data-bind="click: () => RedesignShell.progressTab('lines'), attr: { 'aria-selected': RedesignShell.progressTab() === 'lines' ? 'true' : 'false' }, text: RedesignShell.label('questLines')"></button>
-                <button type="button" role="tab" data-bind="click: () => RedesignShell.progressTab('achievements'), attr: { 'aria-selected': RedesignShell.progressTab() === 'achievements' ? 'true' : 'false' }, text: RedesignShell.label('achievements')"></button>
-            </div>
-            <div class="rd-actions">
-                <button type="button" class="rd-action rd-tab-quests" data-toggle="modal" href="#QuestModal">
-                    <span data-bind="text: RedesignShell.label('questsAll')"></span>
-                    <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-right"></use></svg>
+            <!-- Three rings: today's quests, quest lines, achievements. Each one opens its section. -->
+            <div class="rd-ringtabs" role="tablist">
+                <button type="button" role="tab" class="rd-ringtab" data-bind="click: () => RedesignShell.progressTab('quests'), attr: { 'aria-selected': RedesignShell.progressTab() === 'quests' ? 'true' : 'false' }">
+                    <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.summary()?.daily.f ?? 0, c: () => RedesignPages.summary() ? RedesignPages.summary().daily.done + '/' + RedesignPages.summary().daily.total : '' } } --><!-- /ko -->
+                    <span class="rd-ringtab-name" data-bind="text: RedesignPages.t('dailyShort')"></span>
+                    <small class="rd-ringtab-sub" data-bind="text: RedesignPages.questBoard() ? (RedesignPages.questBoard().claimable ? RedesignPages.questBoard().claimable + ' ' + RedesignPages.t('toClaim') : RedesignPages.questBoard().running + '/' + RedesignPages.questBoard().slots + ' ' + RedesignPages.t('inProgress')) : '', css: { 'is-ok': RedesignPages.questBoard()?.claimable }"></small>
                 </button>
-                <button type="button" class="rd-action rd-tab-achievements" data-toggle="modal" href="#achievementsModal" onclick="AchievementHandler.filterAchievementList(true);">
-                    <span data-bind="text: RedesignShell.label('achievementsAll')"></span>
-                    <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-right"></use></svg>
+                <button type="button" role="tab" class="rd-ringtab" data-bind="click: () => RedesignShell.progressTab('lines'), attr: { 'aria-selected': RedesignShell.progressTab() === 'lines' ? 'true' : 'false' }">
+                    <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.summary()?.lines.f ?? 0, c: () => RedesignPages.summary() ? RedesignPages.summary().lines.done + '/' + RedesignPages.summary().lines.total : '' } } --><!-- /ko -->
+                    <span class="rd-ringtab-name" data-bind="text: RedesignPages.t('linesShort')"></span>
+                    <small class="rd-ringtab-sub" data-bind="text: RedesignPages.summary() ? RedesignPages.summary().lines.open + ' ' + RedesignPages.t('inProgress') : ''"></small>
+                </button>
+                <button type="button" role="tab" class="rd-ringtab" data-bind="click: () => RedesignShell.progressTab('achievements'), attr: { 'aria-selected': RedesignShell.progressTab() === 'achievements' ? 'true' : 'false' }">
+                    <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.achievementSummary()?.f ?? 0, c: () => RedesignPages.percent(RedesignPages.achievementSummary()?.f ?? 0) } } --><!-- /ko -->
+                    <span class="rd-ringtab-name" data-bind="text: RedesignPages.t('achShort')"></span>
+                    <small class="rd-ringtab-sub rd-num" data-bind="text: RedesignPages.achievementSummary() ? RedesignPages.formatNumber(RedesignPages.achievementSummary().done) + '/' + RedesignPages.formatNumber(RedesignPages.achievementSummary().total) : ''"></small>
                 </button>
             </div>
-            <p class="rd-empty rd-quests-locked" data-bind="visible: !App.game.quests.isDailyQuestsUnlocked(), text: RedesignShell.label('questsLocked')"></p>
-            <!-- Today's quests: start and claim in place, the claimable ones first. -->
-            <!-- ko if: RedesignPages.questBoard() -->
-            <section class="rd-board" aria-labelledby="rd-board-title">
-                <header class="rd-board-head">
-                    <h3 id="rd-board-title" class="rd-board-title" data-bind="text: RedesignPages.t('board')"></h3>
-                    <span class="rd-board-meta">
-                        <b class="rd-num" data-bind="text: RedesignPages.questBoard().running + '/' + RedesignPages.questBoard().slots"></b>
-                        <small data-bind="text: RedesignPages.t('slots')"></small>
-                        <span aria-hidden="true">·</span>
-                        <small data-bind="text: RedesignPages.t('questLevel') + ' ' + RedesignPages.questBoard().level"></small>
-                    </span>
+
+            <!-- Today's quests: one card each, tap to start or claim. -->
+            <section class="rd-psec rd-psec-quests">
+                <p class="rd-empty rd-quests-locked" data-bind="visible: !App.game.quests.isDailyQuestsUnlocked(), text: RedesignShell.label('questsLocked')"></p>
+                <!-- ko if: RedesignPages.questBoard() -->
+                <header class="rd-psec-head">
+                    <small class="rd-psec-meta" data-bind="text: RedesignPages.t('questLevel') + ' ' + RedesignPages.questBoard().level"></small>
+                    <button type="button" class="rd-text-btn" data-bind="click: () => RedesignPages.refreshQuests(), enable: RedesignPages.questBoard().canRefresh">
+                        <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-refresh-cw"></use></svg>
+                        <span data-bind="text: RedesignPages.questBoard().refreshLabel"></span>
+                    </button>
+                    <button type="button" class="rd-text-btn" data-bind="click: () => RedesignPages.openQuestList()">
+                        <span data-bind="text: RedesignPages.t('allQuests')"></span>
+                        <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-right"></use></svg>
+                    </button>
                 </header>
-                <ul class="rd-quests" data-bind="foreach: RedesignPages.questRows">
-                    <li class="rd-quest" data-bind="attr: { 'data-state': RedesignPages.questState($data) }">
-                        <div class="rd-quest-text">
-                            <span class="rd-quest-desc" data-bind="text: $data.description"></span>
-                            <span class="rd-quest-meta">
-                                <span class="rd-quest-bar" aria-hidden="true"><i data-bind="style: { transform: 'scaleX(' + RedesignPages.questProgress($data) + ')' }"></i></span>
-                                <small class="rd-num" data-bind="text: $data.progressText()"></small>
-                                <small class="rd-quest-reward rd-num"><img src="assets/images/currency/questPoint.svg" alt="" aria-hidden="true"><span data-bind="text: RedesignPages.formatNumber($data.pointsReward)"></span></small>
+                <ul class="rd-cardgrid" data-bind="foreach: RedesignPages.questRows">
+                    <li>
+                        <button type="button" class="rd-qcard" data-bind="attr: { 'data-state': RedesignPages.questState($data), 'aria-disabled': (RedesignPages.questState($data) === 'claim' || RedesignPages.questCanStart($data)) ? null : 'true' }, click: () => RedesignPages.questAction($data)">
+                            <span class="rd-qcard-top">
+                                <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.questProgress($data), c: () => RedesignPages.questCenter($data) } } --><!-- /ko -->
+                                <span class="rd-qcard-side">
+                                    <small class="rd-qcard-reward rd-num"><img src="assets/images/currency/questPoint.svg" alt="" aria-hidden="true"><span data-bind="text: RedesignPages.formatNumber($data.pointsReward)"></span></small>
+                                    <b class="rd-qcard-state" data-bind="text: RedesignPages.questLabel($data)"></b>
+                                </span>
                             </span>
-                        </div>
-                        <button type="button" class="rd-quest-btn is-primary" data-bind="visible: RedesignPages.questState($data) === 'claim', click: () => RedesignPages.questAction($data), text: RedesignPages.t('claim')"></button>
-                        <button type="button" class="rd-quest-btn" data-bind="visible: RedesignPages.questState($data) === 'start', click: () => RedesignPages.questAction($data), enable: RedesignPages.questCanStart($data), text: RedesignPages.t('start'), attr: { title: RedesignPages.questCanStart($data) ? '' : RedesignPages.t('full') }"></button>
-                        <span class="rd-quest-state" data-bind="visible: RedesignPages.questState($data) === 'running', text: RedesignPages.t('running')"></span>
-                        <span class="rd-quest-state is-done" data-bind="visible: RedesignPages.questState($data) === 'done', text: RedesignPages.t('done')"></span>
+                            <span class="rd-qcard-desc" data-bind="text: $data.description"></span>
+                        </button>
                     </li>
                 </ul>
-                <button type="button" class="rd-board-refresh" data-bind="click: () => RedesignPages.refreshQuests(), enable: RedesignPages.questBoard().canRefresh">
-                    <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-refresh-cw"></use></svg>
-                    <span data-bind="text: RedesignPages.questBoard().refreshLabel"></span>
-                </button>
+                <!-- /ko -->
             </section>
-            <!-- /ko -->
-            <!-- Event quest lines not started yet (modules/redesign/automation/events.ts). -->
-            <div id="rd-event-lines" class="card rd-event-lines" data-bind="visible: RedesignEvents.questLines().length" style="display: none;">
-                <div class="card-header p-0" data-toggle="collapse" href="#rdEventLinesBody" aria-expanded="true">
-                    <span data-bind="text: RedesignEvents.t('lines')"></span>
-                </div>
-                <div id="rdEventLinesBody" class="collapse show">
+
+            <!-- Quest lines in progress: ring = steps done, tap to see the current tasks. -->
+            <section class="rd-psec rd-psec-lines">
+                <p class="rd-empty" data-bind="visible: !RedesignPages.openLines().length, text: RedesignPages.t('noLines')"></p>
+                <ul class="rd-lines" data-bind="foreach: RedesignPages.openLines">
+                    <li class="rd-line" data-bind="css: { 'is-open': RedesignPages.openLine() === $data.name }">
+                        <button type="button" class="rd-line-head" data-bind="click: () => RedesignPages.toggleLine($data), attr: { 'aria-expanded': RedesignPages.openLine() === $data.name ? 'true' : 'false' }">
+                            <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.lineFraction($data), c: () => RedesignPages.lineStep($data) } } --><!-- /ko -->
+                            <span class="rd-line-text">
+                                <b>
+                                    <span data-bind="text: $data.displayName"></span>
+                                    <!-- ko if: RedesignPages.linePaused($data) --><small class="rd-line-paused" data-bind="text: RedesignPages.t('paused')"></small><!-- /ko -->
+                                </b>
+                                <small data-bind="text: RedesignPages.lineTask($data)"></small>
+                            </span>
+                            <svg class="rd-line-chev" aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-down"></use></svg>
+                        </button>
+                        <!-- ko if: RedesignPages.openLine() === $data.name -->
+                        <div class="rd-line-detail">
+                            <p data-bind="text: $data.description"></p>
+                            <ul class="rd-tasks" data-bind="foreach: RedesignPages.lineTasks($data)">
+                                <li data-bind="css: { 'is-done': $data.isCompleted() }">
+                                    <span data-bind="text: $data.description"></span>
+                                    <span class="rd-task-bar" aria-hidden="true"><i data-bind="style: { transform: 'scaleX(' + Math.max(0, Math.min(1, $data.progress())) + ')' }"></i></span>
+                                    <small class="rd-num" data-bind="text: $data.progressText()"></small>
+                                </li>
+                            </ul>
+                        </div>
+                        <!-- /ko -->
+                    </li>
+                </ul>
+                <!-- Event quest lines not started yet (modules/redesign/automation/events.ts). -->
+                <div id="rd-event-lines" class="rd-event-lines" data-bind="visible: RedesignEvents.questLines().length" style="display: none;">
+                    <h3 class="rd-psec-title" data-bind="text: RedesignPages.t('eventLines')"></h3>
                     <ul class="rd-list" data-bind="foreach: RedesignEvents.questLines()">
                         <li class="rd-evline" data-bind="css: { 'is-usable': usable }">
                             <div class="rd-evline-text">
@@ -196,8 +224,58 @@
                         </li>
                     </ul>
                 </div>
-            </div>
-            <div id="rd-slot-progress" class="rd-slot"></div>
+            </section>
+
+            <!-- Achievements: the tracked one, then the closest ones (tap to track). -->
+            <section class="rd-psec rd-psec-achievements">
+                <div class="rd-track">
+                    <!-- ko if: RedesignPages.tracked() -->
+                    <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.achievementFraction(RedesignPages.tracked()), c: () => RedesignPages.percent(RedesignPages.achievementFraction(RedesignPages.tracked())) } } --><!-- /ko -->
+                    <div class="rd-track-text">
+                        <small data-bind="text: RedesignPages.t('tracked')"></small>
+                        <b data-bind="text: RedesignPages.tracked().displayName"></b>
+                        <span data-bind="text: RedesignPages.tracked().description"></span>
+                        <small class="rd-num" data-bind="text: RedesignPages.tracked().getProgressText()"></small>
+                    </div>
+                    <div class="rd-track-actions">
+                        <!-- ko if: RedesignShell.trackedDestination() -->
+                        <button type="button" class="rd-hub-btn is-primary" data-bind="click: () => RedesignShell.travelTo(RedesignPages.tracked()), text: RedesignShell.label('goThere')"></button>
+                        <!-- /ko -->
+                        <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.openAchievements(), text: RedesignPages.t('change')"></button>
+                    </div>
+                    <!-- /ko -->
+                    <!-- ko ifnot: RedesignPages.tracked() -->
+                    <div class="rd-track-text"><b data-bind="text: RedesignPages.t('noTracked')"></b></div>
+                    <div class="rd-track-actions">
+                        <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.openAchievements(), text: RedesignPages.t('choose')"></button>
+                    </div>
+                    <!-- /ko -->
+                </div>
+                <!-- ko if: RedesignShell.progressTab() === 'achievements' && RedesignPages.nearlyDone().length -->
+                <h3 class="rd-psec-title" data-bind="text: RedesignPages.t('nearly')"></h3>
+                <ul class="rd-cardgrid" data-bind="foreach: RedesignPages.nearlyDone">
+                    <li>
+                        <button type="button" class="rd-qcard" data-bind="click: () => RedesignPages.track($data), attr: { title: RedesignPages.t('track') }">
+                            <span class="rd-qcard-top">
+                                <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.achievementFraction($data), c: () => RedesignPages.percent(RedesignPages.achievementFraction($data)) } } --><!-- /ko -->
+                                <span class="rd-qcard-side">
+                                    <b class="rd-qcard-name" data-bind="text: $data.displayName"></b>
+                                    <small class="rd-qcard-reward rd-num" data-bind="text: $data.getProgressText()"></small>
+                                </span>
+                            </span>
+                            <span class="rd-qcard-desc" data-bind="text: $data.description"></span>
+                        </button>
+                    </li>
+                </ul>
+                <!-- /ko -->
+                <button type="button" class="rd-text-btn rd-psec-more" data-bind="click: () => RedesignPages.openAchievements()">
+                    <span data-bind="text: RedesignShell.label('achievementsAll')"></span>
+                    <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-right"></use></svg>
+                </button>
+            </section>
+
+            <!-- The game's own quest and tracker modules stay bound here, out of sight. -->
+            <div id="rd-slot-progress" class="rd-slot" hidden></div>
         </section>
 
         <section class="rd-page" id="rd-page-items">
@@ -242,58 +320,140 @@
 
         <section class="rd-page" id="rd-page-activities">
             <h2 class="rd-page-title" data-bind="text: RedesignShell.label('activities')"></h2>
-            <!-- What waits for the player, and the one tap that collects it. -->
-            <div class="rd-hub">
+            <!-- One section per activity: its state, the one tap that collects, its switches.
+                 The game's full windows open from « Gérer ». -->
+            <div class="rd-acts">
                 <!-- ko if: RedesignPages.hatchery() -->
-                <article class="rd-hub-card" data-bind="css: { 'is-ready': RedesignPages.hatchery().ready > 0 }">
-                    <header class="rd-hub-head">
+                <article class="rd-act" data-bind="css: { 'is-ready': RedesignPages.hatchery().ready > 0 }">
+                    <header class="rd-act-head">
                         <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-egg"></use></svg>
                         <h3 data-bind="text: RedesignPages.t('hatchery')"></h3>
-                        <span class="rd-hub-figure">
-                            <b class="rd-num" data-bind="text: RedesignPages.hatchery().ready"></b>
-                            <small data-bind="text: RedesignPages.t('eggsReady')"></small>
-                        </span>
+                        <button type="button" class="rd-text-btn" data-bind="click: () => RedesignPages.openHatchery()">
+                            <span data-bind="text: RedesignPages.t('manage')"></span>
+                            <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-right"></use></svg>
+                        </button>
                     </header>
-                    <ol class="rd-eggs" aria-hidden="true" data-bind="foreach: RedesignPages.eggSlots">
-                        <li data-bind="css: { 'is-empty': $data.isNone(), 'is-ready': !$data.isNone() && $data.canHatch() }">
-                            <i data-bind="style: { transform: 'scaleY(' + RedesignPages.eggProgress($data) + ')' }"></i>
+                    <ol class="rd-eggrings" data-bind="foreach: RedesignPages.eggSlots">
+                        <li>
+                            <button type="button" class="rd-egg" data-bind="css: { 'is-empty': $data.isNone(), 'is-ready': !$data.isNone() && $data.canHatch() }, click: () => $data.isNone() ? RedesignPages.openHatchery() : RedesignPages.hatchOne($index()), attr: { 'aria-label': $data.isNone() ? RedesignPages.t('eggsFree') : RedesignPages.percent(RedesignPages.eggProgress($data)) }">
+                                <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.eggProgress($data), c: () => '' } } --><!-- /ko -->
+                                <!-- ko if: RedesignPages.eggImage($data) --><img alt="" aria-hidden="true" data-bind="attr: { src: RedesignPages.eggImage($data) }"><!-- /ko -->
+                                <!-- ko if: !$data.isNone() && !RedesignPages.eggImage($data) --><svg class="rd-egg-icon" aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-egg"></use></svg><!-- /ko -->
+                            </button>
                         </li>
                     </ol>
-                    <p class="rd-hub-line">
-                        <span data-bind="text: RedesignPages.hatchery().incubating + ' ' + RedesignPages.t('eggsIncubating')"></span>
-                        <!-- ko if: RedesignPages.hatchery().free --><span data-bind="text: ' · ' + RedesignPages.hatchery().free + ' ' + RedesignPages.t('eggsEmpty')"></span><!-- /ko -->
+                    <p class="rd-act-line">
+                        <b class="rd-num" data-bind="text: RedesignPages.hatchery().ready + ' ' + RedesignPages.t('eggsReady'), css: { 'is-ok': RedesignPages.hatchery().ready > 0 }"></b>
+                        <span data-bind="text: ' · ' + RedesignPages.hatchery().incubating + ' ' + RedesignPages.t('eggsIncubating')"></span>
+                        <!-- ko if: RedesignPages.hatchery().free --><span data-bind="text: ' · ' + RedesignPages.hatchery().free + ' ' + RedesignPages.t('eggsFree')"></span><!-- /ko -->
                         <!-- ko if: RedesignPages.hatchery().queue --><span data-bind="text: ' · ' + RedesignPages.hatchery().queue + ' ' + RedesignPages.t('queue')"></span><!-- /ko -->
                     </p>
-                    <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.hatchAll(), enable: RedesignPages.hatchery().ready > 0, css: { 'is-primary': RedesignPages.hatchery().ready > 0 }, text: RedesignPages.hatchery().ready > 0 ? RedesignPages.t('hatchReady') + ' (' + RedesignPages.hatchery().ready + ')' : RedesignPages.t('nothingToDo')"></button>
+                    <!-- ko if: RedesignPages.hatchery().ready > 0 || RedesignPages.hatchery().showBuy -->
+                    <div class="rd-act-actions">
+                        <!-- ko if: RedesignPages.hatchery().ready > 0 -->
+                        <button type="button" class="rd-hub-btn is-primary" data-bind="click: () => RedesignPages.hatchAll(), text: RedesignPages.t('hatchReady') + ' (' + RedesignPages.hatchery().ready + ')'"></button>
+                        <!-- /ko -->
+                        <!-- ko if: RedesignPages.hatchery().showBuy -->
+                        <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.buyEggSlot(), enable: RedesignPages.hatchery().canBuy">
+                            <img src="assets/images/currency/questPoint.svg" alt="" aria-hidden="true"><span data-bind="text: RedesignPages.hatchery().buyLabel"></span>
+                        </button>
+                        <!-- /ko -->
+                    </div>
+                    <!-- /ko -->
+                    <div class="rd-act-switches">
+                        <!-- ko with: RedesignAutomation.Automation.find('autoHatch') -->
+                        <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
+                            <i aria-hidden="true"></i><span data-bind="text: RedesignShell.label('autoHatchShort')"></span>
+                        </button>
+                        <!-- /ko -->
+                        <!-- ko with: RedesignAutomation.Automation.find('hatchInstant') -->
+                        <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
+                            <i aria-hidden="true"></i><span data-bind="text: RedesignShell.label('hatchInstant')"></span>
+                        </button>
+                        <!-- /ko -->
+                        <!-- ko with: RedesignAutomation.Automation.find('hatchery12') -->
+                        <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
+                            <i aria-hidden="true"></i><span data-bind="text: RedesignShell.label('twelveEggs')"></span>
+                        </button>
+                        <!-- /ko -->
+                    </div>
                 </article>
                 <!-- /ko -->
                 <!-- ko if: RedesignPages.farm() -->
-                <article class="rd-hub-card" data-bind="css: { 'is-ready': RedesignPages.farm().ripe > 0 }">
-                    <header class="rd-hub-head">
+                <article class="rd-act" data-bind="css: { 'is-ready': RedesignPages.farm().ripe > 0 }">
+                    <header class="rd-act-head">
                         <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-sprout"></use></svg>
                         <h3 data-bind="text: RedesignPages.t('farm')"></h3>
-                        <span class="rd-hub-figure">
-                            <b class="rd-num" data-bind="text: RedesignPages.farm().ripe"></b>
-                            <small data-bind="text: RedesignPages.t('ripe')"></small>
-                        </span>
+                        <button type="button" class="rd-text-btn" data-bind="click: () => RedesignPages.openFarm()">
+                            <span data-bind="text: RedesignPages.t('manage')"></span>
+                            <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-right"></use></svg>
+                        </button>
                     </header>
-                    <p class="rd-hub-line">
-                        <span data-bind="text: RedesignPages.farm().growing + ' ' + RedesignPages.t('growing') + ' · ' + RedesignPages.farm().empty + ' ' + RedesignPages.t('emptyPlots')"></span>
-                    </p>
-                    <div class="rd-hub-actions">
-                        <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.harvestAll(), enable: RedesignPages.farm().ripe > 0, css: { 'is-primary': RedesignPages.farm().ripe > 0 }, text: RedesignPages.t('harvest') + (RedesignPages.farm().ripe ? ' (' + RedesignPages.farm().ripe + ')' : '')"></button>
-                        <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.plantAll(), enable: RedesignPages.farm().canPlant, text: RedesignPages.t('plant') + (RedesignPages.farm().berryName ? ' · ' + RedesignPages.farm().berryName : '')"></button>
+                    <div class="rd-farm">
+                        <button type="button" class="rd-plots" data-bind="click: () => RedesignPages.openFarm(), attr: { 'aria-label': RedesignPages.t('manage') }, foreach: RedesignPages.farm().cells">
+                            <i data-bind="attr: { 'data-c': $data }"></i>
+                        </button>
+                        <div class="rd-farm-text">
+                            <b class="rd-num" data-bind="text: RedesignPages.farm().ripe + ' ' + RedesignPages.t('ripe'), css: { 'is-ok': RedesignPages.farm().ripe > 0 }"></b>
+                            <span data-bind="text: RedesignPages.farm().growing + ' ' + RedesignPages.t('growing') + ' · ' + RedesignPages.farm().empty + ' ' + RedesignPages.t('emptyPlots')"></span>
+                            <!-- ko if: RedesignPages.farm().next --><small class="rd-num" data-bind="text: RedesignPages.farm().next"></small><!-- /ko -->
+                        </div>
+                    </div>
+                    <!-- ko if: RedesignPages.farm().ripe > 0 || RedesignPages.farm().canPlant -->
+                    <div class="rd-act-actions">
+                        <!-- ko if: RedesignPages.farm().ripe > 0 -->
+                        <button type="button" class="rd-hub-btn is-primary" data-bind="click: () => RedesignPages.harvestAll(), text: RedesignPages.t('harvest') + ' (' + RedesignPages.farm().ripe + ')'"></button>
+                        <!-- /ko -->
+                        <!-- ko if: RedesignPages.farm().canPlant -->
+                        <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.plantAll(), text: RedesignPages.t('plant') + ' · ' + RedesignPages.farm().berryName"></button>
+                        <!-- /ko -->
+                    </div>
+                    <!-- /ko -->
+                    <div class="rd-act-switches">
+                        <!-- ko with: RedesignAutomation.Automation.find('autoFarm') -->
+                        <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
+                            <i aria-hidden="true"></i><span data-bind="text: RedesignShell.label('autoHarvest')"></span>
+                        </button>
+                        <!-- /ko -->
+                        <!-- ko with: RedesignAutomation.Automation.find('farmSpeed') -->
+                        <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
+                            <i aria-hidden="true"></i><span data-bind="text: options.mode() === 'instant' ? RedesignShell.label('farmInstant') : RedesignShell.label('farmBoost') + ' ×' + options.mode()"></span>
+                        </button>
+                        <!-- /ko -->
                     </div>
                 </article>
                 <!-- /ko -->
                 <!-- ko if: RedesignPages.mine() -->
-                <article class="rd-hub-card">
-                    <header class="rd-hub-head">
+                <article class="rd-act">
+                    <header class="rd-act-head">
                         <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-pickaxe"></use></svg>
                         <h3 data-bind="text: RedesignPages.t('mine')"></h3>
+                        <button type="button" class="rd-text-btn" data-bind="click: () => RedesignPages.openMine()">
+                            <span data-bind="text: RedesignPages.t('open')"></span>
+                            <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-right"></use></svg>
+                        </button>
                     </header>
-                    <p class="rd-hub-line" data-bind="text: RedesignPages.t('mineHint')"></p>
-                    <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.openMine(), text: RedesignPages.t('open')"></button>
+                    <div class="rd-mineline">
+                        <span class="rd-task-bar" aria-hidden="true"><i data-bind="style: { transform: 'scaleX(' + RedesignPages.mine().progress + ')' }"></i></span>
+                        <span class="rd-act-line rd-num" data-bind="text: RedesignPages.mine().line"></span>
+                    </div>
+                    <div class="rd-act-switches">
+                        <!-- ko with: RedesignAutomation.Automation.find('autoMine') -->
+                        <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
+                            <i aria-hidden="true"></i><span data-bind="text: name()"></span>
+                        </button>
+                        <!-- /ko -->
+                        <!-- ko with: RedesignAutomation.Automation.find('mineSpeed') -->
+                        <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
+                            <i aria-hidden="true"></i><span data-bind="text: options.mode() === 'instant' ? RedesignShell.label('mineInstant') : RedesignShell.label('mineBoost') + ' ×' + options.mode()"></span>
+                        </button>
+                        <!-- /ko -->
+                        <!-- ko with: RedesignAutomation.Automation.find('mineInstantFind') -->
+                        <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
+                            <i aria-hidden="true"></i><span data-bind="text: RedesignShell.label('mineFindInstant')"></span>
+                        </button>
+                        <!-- /ko -->
+                    </div>
                 </article>
                 <!-- /ko -->
             </div>
@@ -437,41 +597,20 @@
         <button type="button" class="rd-update-btn" data-bind="click: () => RedesignShell.applyUpdate(), text: RedesignShell.label('updateNow')"></button>
     </div>
 
+    <!-- Completion ring: f() is the fraction done, c() the text in the middle. -->
+    <script type="text/html" id="rdRingTemplate">
+        <span class="rd-ring" aria-hidden="true">
+            <svg viewBox="0 0 44 44"><circle class="rd-ring-track" cx="22" cy="22" r="18"></circle><circle class="rd-ring-fill" cx="22" cy="22" r="18" data-bind="attr: { 'stroke-dashoffset': RedesignPages.ringOffset(f()) }"></circle></svg>
+            <b class="rd-ring-c rd-num" data-bind="text: c()"></b>
+        </span>
+    </script>
+
     <!-- Shell-owned controls relocated into upstream modules at boot (see relocate()). -->
     <div class="rd-parking" hidden>
         <div id="rd-balls-tools" class="rd-balls-tools" data-bind="with: RedesignAutomation.Automation.find('catchSpeed')">
             <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
                 <i aria-hidden="true"></i><span data-bind="text: RedesignShell.label('zeroDelay')"></span>
             </button>
-        </div>
-        <div id="rd-hatch-tools" class="rd-switch-row">
-            <!-- ko with: RedesignAutomation.Automation.find('autoHatch') -->
-            <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
-                <i aria-hidden="true"></i><span data-bind="text: RedesignShell.label('autoHatchShort')"></span>
-            </button>
-            <!-- /ko -->
-            <!-- ko with: RedesignAutomation.Automation.find('hatchInstant') -->
-            <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
-                <i aria-hidden="true"></i><span data-bind="text: RedesignShell.label('hatchInstant')"></span>
-            </button>
-            <!-- /ko -->
-            <!-- ko with: RedesignAutomation.Automation.find('hatchery12') -->
-            <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
-                <i aria-hidden="true"></i><span data-bind="text: RedesignShell.label('twelveEggs')"></span>
-            </button>
-            <!-- /ko -->
-        </div>
-        <div id="rd-farm-tools" class="rd-switch-row">
-            <!-- ko with: RedesignAutomation.Automation.find('autoFarm') -->
-            <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
-                <i aria-hidden="true"></i><span data-bind="text: RedesignShell.label('autoHarvest')"></span>
-            </button>
-            <!-- /ko -->
-            <!-- ko with: RedesignAutomation.Automation.find('farmSpeed') -->
-            <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
-                <i aria-hidden="true"></i><span data-bind="text: options.mode() === 'instant' ? RedesignShell.label('farmInstant') : RedesignShell.label('farmBoost') + ' ×' + options.mode()"></span>
-            </button>
-            <!-- /ko -->
         </div>
         <div id="rd-farmmodal-tools" class="rd-switch-row">
             <!-- ko with: RedesignAutomation.Automation.find('autoFarm') -->
@@ -484,11 +623,6 @@
                 <i aria-hidden="true"></i><span data-bind="text: options.mode() === 'instant' ? RedesignShell.label('farmInstant') : RedesignShell.label('farmBoost') + ' ×' + options.mode()"></span>
             </button>
             <!-- /ko -->
-        </div>
-        <div id="rd-mine-tools" class="rd-module-tools" data-bind="with: RedesignAutomation.Automation.find('mineSpeed')">
-            <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
-                <i aria-hidden="true"></i><span data-bind="text: options.mode() === 'instant' ? RedesignShell.label('mineInstant') : RedesignShell.label('mineBoost') + ' ×' + options.mode()"></span>
-            </button>
         </div>
         <div id="rd-minemodal-tools" class="rd-inline-tools" data-bind="with: RedesignAutomation.Automation.find('mineSpeed')">
             <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
@@ -631,14 +765,6 @@
                 <span class="rd-safari-meter is-flee" aria-hidden="true"><i data-bind="style: { width: Math.min(100, SafariBattle.enemy.escapeFactor) + '%' }"></i></span>
             </div>
             <span class="rd-safari-mood" data-bind="text: SafariBattle.enemy.eating > 0 ? RedesignShell.label('safariEating') : (SafariBattle.enemy.angry > 0 ? RedesignShell.label('safariAngry') : RedesignShell.label('safariWatching')), css: { 'is-eating': SafariBattle.enemy.eating > 0, 'is-angry': SafariBattle.enemy.eating <= 0 && SafariBattle.enemy.angry > 0 }"></span>
-            <!-- /ko -->
-        </div>
-        <div id="rd-tracker-go" class="rd-tracker-go">
-            <!-- ko if: RedesignShell.trackedDestination() -->
-            <button type="button" class="rd-action" data-bind="click: () => RedesignShell.travelTo(App.game.achievementTracker.trackedAchievement())">
-                <span data-bind="text: RedesignShell.label('goThere')"></span>
-                <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-right"></use></svg>
-            </button>
             <!-- /ko -->
         </div>
     </div>

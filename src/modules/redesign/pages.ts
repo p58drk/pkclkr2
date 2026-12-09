@@ -38,6 +38,12 @@ const TEXT = {
         travelHint: 'Touchez un lieu pour y aller.', changeRegion: 'Autre région : utilisez la carte',
         oakEquip: 'Équiper', oakActive: 'actifs', oakLevel: 'Niv.', oakLocked: 'Bloqué', loadouts: 'Préréglages',
         oakHint: 'Touchez un objet pour l’équiper ou le retirer.',
+        manage: 'Gérer', eggsFree: 'libres', nextRipe: 'Prochaine dans', buySlot: 'Emplacement',
+        mineFound: 'Trésors trouvés', mineSearching: 'Recherche d’une mine', mineNone: 'Aucune mine en cours',
+        dailyShort: 'Du jour', linesShort: 'Histoires', achShort: 'Succès', toClaim: 'à réclamer', inProgress: 'en cours',
+        step: 'Étape', paused: 'En pause', noLines: 'Aucune histoire en cours. Les nouvelles s’ouvrent aux tableaux d’affichage des villes et au fil de l’aventure.',
+        tracked: 'Succès suivi', noTracked: 'Aucun succès suivi', change: 'Changer', choose: 'Choisir',
+        nearly: 'Presque débloqués', track: 'Suivre', eventLines: 'Histoires d’événement', allQuests: 'Liste',
     },
     en: {
         hatchery: 'Day Care', farm: 'Farm', mine: 'Underground',
@@ -53,10 +59,25 @@ const TEXT = {
         travelHint: 'Tap a place to go there.', changeRegion: 'Other region: use the map',
         oakEquip: 'Equip', oakActive: 'active', oakLevel: 'Lv', oakLocked: 'Locked', loadouts: 'Loadouts',
         oakHint: 'Tap an item to equip or remove it.',
+        manage: 'Manage', eggsFree: 'free', nextRipe: 'Next in', buySlot: 'Slot',
+        mineFound: 'Treasures found', mineSearching: 'Looking for a mine', mineNone: 'No mine in progress',
+        dailyShort: 'Daily', linesShort: 'Quest lines', achShort: 'Achievements', toClaim: 'to claim', inProgress: 'in progress',
+        step: 'Step', paused: 'Paused', noLines: 'No quest line in progress. New ones open at town bulletin boards and along the adventure.',
+        tracked: 'Tracked achievement', noTracked: 'No achievement tracked', change: 'Change', choose: 'Choose',
+        nearly: 'Almost there', track: 'Track', eventLines: 'Event quest lines', allQuests: 'List',
     },
 };
 type TextKey = keyof typeof TEXT.en;
 const t = (key: TextKey) => TEXT[lang() === 'fr' ? 'fr' : 'en'][key];
+
+// ----- Rings: completion as a circle (r = 18 in a 44 box) -----
+const RING = 2 * Math.PI * 18;
+const clamp01 = (f: number) => (Number.isFinite(f) ? Math.max(0, Math.min(1, f)) : 0);
+const ringOffset = (f: number) => (RING * (1 - clamp01(f))).toFixed(2);
+const percent = (f: number) => `${Math.floor(clamp01(f) * 100)}%`;
+const formatTime = (seconds: number) => {
+    try { return w.GameConstants.formatTime(seconds); } catch { return `${Math.ceil(seconds)} s`; }
+};
 
 // ----- Activities: day care, farm and underground at a glance -----
 const hatchery = ko.pureComputed(() => safe(() => {
@@ -67,12 +88,16 @@ const hatchery = ko.pureComputed(() => safe(() => {
     const filled = eggs.filter((e: any) => !e.isNone());
     const readyEggs = filled.filter((e: any) => e.canHatch());
     const growing = filled.filter((e: any) => !e.canHatch());
+    const canBuy = b.eggSlots < b.eggList.length;
+    const cost = canBuy ? b.nextEggSlotCost() : null;
     return {
         ready: readyEggs.length,
         incubating: growing.length,
         free: eggs.length - filled.length,
         queue: b.queueList().length,
-        // The egg closest to hatching sets the bar.
+        buyLabel: cost ? `${t('buySlot')} · ${fmt(cost.amount)}` : '',
+        canBuy: !!cost && App.game.wallet.hasAmount(cost),
+        showBuy: !!cost,
     };
 }, null));
 const eggSlots = ko.pureComputed(() => safe(() => {
@@ -80,6 +105,21 @@ const eggSlots = ko.pureComputed(() => safe(() => {
     return b.canAccess() ? b.eggList.slice(0, b.eggSlots) : [];
 }, [] as any[]));
 const eggProgress = (egg: any) => (egg.isNone() ? 0 : Math.min(1, egg.progress() / 100));
+// The Pokémon inside a bred egg (the game names it in its tooltip); item eggs keep the egg.
+const eggImage = (egg: any) => safe(() => {
+    if (egg.isNone()) return '';
+    const name = g('BreedingController').getEggPokemonName(egg);
+    if (!name) return '';
+    const id = w.pokemonMap?.[name]?.id ?? g('pokemonMap')?.[name]?.id;
+    return id === undefined ? '' : g('PokemonHelper').getImage(id);
+}, '');
+const hatchOne = (index: number) => safe(() => {
+    const b = g('App').game.breeding;
+    if (b.eggList[index]?.().canHatch()) b.hatchPokemonEgg(index);
+    return true;
+}, false);
+const buyEggSlot = () => safe(() => { g('App').game.breeding.buyEggSlot(); return true; }, false);
+const openHatchery = () => { try { g('BreedingController').openBreedingModal(); } catch { /* not unlocked */ } };
 
 const hatchAll = () => safe(() => {
     const App = g('App');
@@ -93,21 +133,35 @@ const hatchAll = () => safe(() => {
     return true;
 }, false);
 
+type PlotCell = 'locked' | 'empty' | 'growing' | 'ripe';
 const farm = ko.pureComputed(() => safe(() => {
     const App = g('App');
     const f = App.game.farming;
     if (!f.canAccess()) return null;
     const PlotStage = w.PlotStage ?? g('PlotStage');
-    const plots = f.plotList.filter((p: any) => p.isUnlocked);
-    const ripe = plots.filter((p: any) => !p.isEmpty() && p.stage() === PlotStage.Berry).length;
-    const empty = plots.filter((p: any) => p.isEmpty()).length;
+    const BerryType = w.BerryType ?? g('BerryType');
+    const cells: PlotCell[] = f.plotList.map((p: any) => {
+        if (!p.isUnlocked) return 'locked';
+        if (p.isEmpty()) return 'empty';
+        return p.stage() === PlotStage.Berry ? 'ripe' : 'growing';
+    });
+    const ripe = cells.filter((c) => c === 'ripe').length;
+    const empty = cells.filter((c) => c === 'empty').length;
+    const growing = cells.filter((c) => c === 'growing').length;
+    // Soonest berry to ripen, with the farm's growth multipliers.
+    let next = Infinity;
+    f.plotList.forEach((p: any) => {
+        if (!p.isUnlocked || p.isEmpty() || p.stage() === PlotStage.Berry) return;
+        try { next = Math.min(next, p.calcTimeLeft(true)); } catch { /* no data */ }
+    });
     const FarmController = g('FarmController');
     const berry = FarmController?.selectedBerry?.();
-    const BerryType = w.BerryType ?? g('BerryType');
     return {
+        cells,
         ripe,
         empty,
-        growing: plots.length - ripe - empty,
+        growing,
+        next: Number.isFinite(next) && next > 0 ? `${t('nextRipe')} ${formatTime(next)}` : '',
         berryName: berry !== undefined && BerryType ? BerryType[berry] : '',
         canPlant: empty > 0 && berry !== undefined && f.hasBerry(berry),
     };
@@ -119,9 +173,28 @@ const plantAll = () => safe(() => {
     g('App').game.farming.plantAll(berry);
     return true;
 }, false);
+const openFarm = () => { try { g('FarmController').openFarmModal(); } catch { /* not unlocked */ } };
 
-const mine = ko.pureComputed(() => safe(() => (g('App').game.underground.canAccess() ? {} : null), null));
-const openMine = () => { try { w.$('#mineModal').modal('show'); } catch { /* not unlocked */ } };
+const mine = ko.pureComputed(() => safe(() => {
+    const u = g('App').game.underground;
+    if (!u.canAccess()) return null;
+    const m = u.mine;
+    if (!m) return { found: 0, buried: 0, progress: 0, line: t('mineNone') };
+    if (m.timeUntilDiscovery > 0) {
+        return { found: 0, buried: 0, progress: 0, line: `${t('mineSearching')} · ${formatTime(m.timeUntilDiscovery)}` };
+    }
+    return {
+        found: m.itemsFound,
+        buried: m.itemsBuried,
+        progress: m.itemsBuried ? m.itemsFound / m.itemsBuried : 0,
+        line: `${t('mineFound')} ${m.itemsFound}/${m.itemsBuried}`,
+    };
+}, null));
+const openMine = () => {
+    try { g('UndergroundController').openUndergroundModal(); } catch {
+        try { w.$('#mineModal').modal('show'); } catch { /* not unlocked */ }
+    }
+};
 
 // ----- Progress: today's quests, startable and claimable in place -----
 type QuestState = 'claim' | 'running' | 'start' | 'done';
@@ -171,6 +244,89 @@ const refreshQuests = () => safe(() => {
     q.refreshQuests(q.isRefreshFree(), q.currentQuests().length > 0);
     return true;
 }, false);
+
+const questCenter = (quest: any) => {
+    const state = questState(quest);
+    if (state === 'done' || state === 'claim') return '✓';
+    if (state === 'start') return '';
+    return percent(questProgress(quest));
+};
+const questLabel = (quest: any) => {
+    const state = questState(quest);
+    if (state === 'claim') return t('claim');
+    // Full slots: the card dims; the board's ring already says how many run.
+    if (state === 'start') return t('start');
+    if (state === 'done') return t('done');
+    return quest.progressText();
+};
+const openQuestList = () => { try { w.$('#QuestModal').modal('show'); } catch { /* not ready */ } };
+
+// ----- Progress: summary rings that also switch the section -----
+const QLS = () => w.QuestLineState ?? g('QuestLineState');
+const isOpenLine = (l: any) => [QLS().started, QLS().suspended].includes(l.state());
+const summary = ko.pureComputed(() => safe(() => {
+    const q = g('App').game.quests;
+    const daily = q.isDailyQuestsUnlocked() ? q.questList() : [];
+    const dailyDone = daily.filter((quest: any) => quest.claimed()).length;
+    const lines = q.questLines();
+    const linesDone = lines.filter((l: any) => l.state() === QLS().ended).length;
+    return {
+        daily: { done: dailyDone, total: daily.length, claim: daily.filter((quest: any) => questState(quest) === 'claim').length, f: daily.length ? dailyDone / daily.length : 0 },
+        lines: { done: linesDone, total: lines.length, open: lines.filter(isOpenLine).length, f: lines.length ? linesDone / lines.length : 0 },
+    };
+}, null));
+
+// Achievements the game lists (unlocked category, achievable, not secret).
+const listedAchievements = () => (g('AchievementHandler')?.achievementList ?? [])
+    .filter((a: any) => a.category.isUnlocked() && a.achievable() && a.category.name !== 'secret');
+const achievementSummary = ko.pureComputed(() => safe(() => {
+    const list = listedAchievements();
+    const done = list.filter((a: any) => a.unlocked()).length;
+    return { done, total: list.length, f: list.length ? done / list.length : 0 };
+}, null)).extend({ rateLimit: 2000 });
+const achievementFraction = (a: any) => clamp01(parseFloat(a.getProgressPercentage()) / 100);
+
+// Quest lines in progress: overall progress = finished steps + the current one.
+const openLines = ko.pureComputed(() => safe(() => g('App').game.quests.questLines().filter(isOpenLine), [] as any[]));
+const lineTotal = (l: any) => l.totalQuests || l.quests().length || 1;
+const lineFraction = (l: any) => {
+    const total = lineTotal(l);
+    const cur = Math.min(l.curQuest(), total);
+    const step = cur < total ? l.curQuestObject() : null;
+    return clamp01((cur + (step ? clamp01(step.progress()) : 0)) / total);
+};
+const lineStep = (l: any) => `${Math.min(l.curQuest() + 1, lineTotal(l))}/${lineTotal(l)}`;
+const lineTask = (l: any) => l.curQuestObject()?.description ?? '';
+const lineTasks = (l: any) => safe(() => {
+    const step = l.curQuestObject();
+    if (!step) return [];
+    const hide = w.Settings?.getSetting?.('hideCompletedQuestLineTasks')?.observableValue?.();
+    const tasks = step.quests ? step.quests : [step];
+    return tasks.filter((task: any) => !hide || !task.isCompleted());
+}, [] as any[]);
+const linePaused = (l: any) => l.state() === QLS().suspended;
+const openLine = ko.observable<string | null>(null);
+const toggleLine = (l: any) => openLine(openLine() === l.name ? null : l.name);
+
+// Achievements: the tracked one, then the closest ones to finish (tap to track).
+const tracked = ko.pureComputed(() => safe(() => {
+    const tr = g('App').game.achievementTracker;
+    return tr.hasTrackedAchievement() ? tr.trackedAchievement() : null;
+}, null));
+const nearlyDone = ko.pureComputed(() => safe(() => {
+    const current = tracked();
+    return listedAchievements()
+        .filter((a: any) => !a.unlocked() && a !== current)
+        .map((a: any) => ({ a, f: achievementFraction(a) }))
+        .filter((x: any) => x.f > 0 && x.f < 1)
+        .sort((x: any, y: any) => y.f - x.f)
+        .slice(0, 6)
+        .map((x: any) => x.a);
+}, [] as any[])).extend({ rateLimit: 2000 });
+const track = (a: any) => safe(() => { g('App').game.achievementTracker.trackAchievement(a); return true; }, false);
+const openAchievements = () => {
+    try { g('AchievementHandler').filterAchievementList(true); w.$('#achievementsModal').modal('show'); } catch { /* not ready */ }
+};
 
 // ----- Items: every Oak item as a tile, tap to equip -----
 const oakItems = ko.pureComputed(() => safe(() => {
@@ -316,12 +472,37 @@ const RedesignPages = {
     hatchery,
     eggSlots,
     eggProgress,
+    eggImage,
+    hatchOne,
+    buyEggSlot,
+    openHatchery,
     hatchAll,
     farm,
     harvestAll,
     plantAll,
+    openFarm,
     mine,
     openMine,
+    ringOffset,
+    percent,
+    questCenter,
+    questLabel,
+    openQuestList,
+    summary,
+    achievementSummary,
+    achievementFraction,
+    openLines,
+    lineFraction,
+    lineStep,
+    lineTask,
+    lineTasks,
+    linePaused,
+    openLine,
+    toggleLine,
+    tracked,
+    nearlyDone,
+    track,
+    openAchievements,
     questBoard,
     questRows,
     questState,

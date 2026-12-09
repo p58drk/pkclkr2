@@ -1,0 +1,455 @@
+// Fork: Progress and Activities rethought (09/12/2026) to fit a phone screen.
+// Progress: three completion rings switch the section (today's quests, quest lines,
+// achievements); quests are cards with a ring, quest lines fold in place.
+// Activities: one card per activity with its state, the one tap that collects and its
+// switches; the game's full windows open from « Gérer ». Markup in shell.html, logic in
+// modules/redesign/pages.ts.
+
+html.rd {
+    // ----- Completion ring (template rdRingTemplate) -----
+    .rd-ring {
+        --ring: 44px;
+        position: relative;
+        flex: none;
+        display: inline-grid;
+        place-items: center;
+        width: var(--ring);
+        height: var(--ring);
+        svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+        circle { fill: none; stroke-width: 4; }
+    }
+    .rd-ring-track { stroke: var(--n3); }
+    .rd-ring-fill {
+        stroke: var(--n9);
+        stroke-dasharray: 113.1;
+        transition: stroke-dashoffset .4s var(--ease), stroke .2s var(--ease);
+    }
+    .rd-ring-c {
+        position: relative;
+        color: var(--n9);
+        font: 600 12px/1 var(--font-fig);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    // ----- Small text button (section heads, « Gérer ») -----
+    .rd-text-btn {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 40px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: var(--radius-s);
+        background: transparent;
+        color: var(--n9);
+        font: 500 14px/1.1 var(--font-ui);
+        cursor: pointer;
+        svg { flex: none; width: 16px; height: 16px; color: var(--n7); }
+        &:disabled { color: var(--n6); cursor: default; }
+    }
+    .rd-hub-btn img { flex: none; width: 16px; height: 16px; }
+    // Secondary buttons on a card surface sit one step above it.
+    .rd-act .rd-hub-btn:not(.is-primary),
+    .rd-track .rd-hub-btn:not(.is-primary) { background: var(--n3); }
+
+    // Thin progress bar (quest line tasks, mine).
+    .rd-task-bar {
+        position: relative;
+        display: block;
+        height: 4px;
+        overflow: hidden;
+        border-radius: 2px;
+        background: var(--n3);
+        i {
+            position: absolute;
+            inset: 0;
+            background: var(--n9);
+            transform-origin: 0 50%;
+            transition: transform .3s linear;
+        }
+    }
+
+    // ===== Progress =====
+    .rd-ringtabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        padding: 0 16px 12px;
+    }
+    .rd-ringtab {
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        min-width: 0;
+        padding: 10px 4px 10px;
+        border: 0;
+        border-radius: var(--radius);
+        background: transparent;
+        color: var(--n7);
+        cursor: pointer;
+        transition: background-color .15s var(--ease), transform .12s var(--ease);
+        .rd-ring { --ring: 52px; margin-bottom: 2px; }
+        &[aria-selected='true'] {
+            background: var(--n2);
+            .rd-ring-track { stroke: var(--n4); }
+            .rd-ringtab-name { color: var(--n9); }
+        }
+    }
+    .rd-ringtab-name { color: var(--n7); font: 600 14px/1.15 var(--font-ui); }
+    .rd-ringtab-sub {
+        max-width: 100%;
+        overflow: hidden;
+        color: var(--n7);
+        font: 500 12px/1.2 var(--font-ui);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        &.is-ok { color: var(--ok); }
+    }
+
+    #rd-page-progress {
+        .rd-psec { display: none; }
+        &[data-tab='quests'] .rd-psec-quests,
+        &[data-tab='lines'] .rd-psec-lines,
+        &[data-tab='achievements'] .rd-psec-achievements { display: block; }
+        .rd-empty { display: block; }
+    }
+    .rd-psec-head {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0 8px 6px 16px;
+    }
+    .rd-psec-meta { margin-right: auto; color: var(--n7); font: 500 13px/1.2 var(--font-ui); }
+    .rd-psec-title { margin: 16px 16px 8px; color: var(--n7); font: 600 13px/1.2 var(--font-fig); letter-spacing: .08em; text-transform: uppercase; }
+    .rd-psec-more { margin: 4px 8px 16px; }
+
+    // Cards: two columns on a phone, more on wider screens.
+    .rd-cardgrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 8px;
+        margin: 0;
+        padding: 0 16px 16px;
+        list-style: none;
+        > li { display: flex; min-width: 0; }
+    }
+    .rd-qcard {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+        padding: 12px;
+        border: 0;
+        border-radius: var(--radius);
+        background: var(--n2);
+        color: var(--n9);
+        text-align: left;
+        cursor: pointer;
+        transition: background-color .15s var(--ease), opacity .2s var(--ease), transform .12s var(--ease);
+        &[aria-disabled='true'] { cursor: default; }
+        &[data-state='claim'] {
+            background: var(--n3);
+            box-shadow: inset 0 0 0 1px var(--ok);
+            .rd-ring-fill { stroke: var(--ok); }
+            .rd-ring-c, .rd-qcard-state { color: var(--ok); }
+        }
+        &[data-state='start'] .rd-ring-c { color: var(--n7); }
+        &[data-state='start'][aria-disabled='true'] {
+            .rd-qcard-state { color: var(--n6); }
+            .rd-qcard-desc { color: var(--n6); }
+        }
+        &[data-state='done'] { opacity: .45; }
+    }
+    .rd-qcard-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .rd-qcard-side { display: grid; gap: 4px; min-width: 0; }
+    .rd-qcard-reward {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--n7);
+        font: 500 12px/1 var(--font-fig);
+        img { width: 13px; height: 13px; }
+    }
+    .rd-qcard-state,
+    .rd-qcard-name {
+        overflow: hidden;
+        color: var(--n9);
+        font: 600 14px/1.15 var(--font-ui);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .rd-qcard-name {
+        display: -webkit-box;
+        white-space: normal;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        font-size: 13px;
+    }
+    .rd-qcard-desc {
+        display: -webkit-box;
+        overflow: hidden;
+        color: var(--n7);
+        font: 500 13px/1.35 var(--font-ui);
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+    }
+
+    // Quest lines: one row each, folding in place.
+    .rd-lines { margin: 0; padding: 0 0 8px; list-style: none; }
+    .rd-line { border-bottom: 1px solid var(--line); }
+    .rd-line-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 64px;
+        padding: 10px 16px;
+        border: 0;
+        background: transparent;
+        color: var(--n9);
+        text-align: left;
+        cursor: pointer;
+        transition: background-color .12s var(--ease);
+    }
+    .rd-line-text {
+        flex: 1;
+        display: grid;
+        gap: 3px;
+        min-width: 0;
+        b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font: 600 15px/1.25 var(--font-ui); }
+        > small {
+            display: -webkit-box;
+            overflow: hidden;
+            color: var(--n7);
+            font: 500 13px/1.35 var(--font-ui);
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+    }
+    .rd-line.is-open .rd-line-text > small { display: none; }
+    .rd-line-paused { color: var(--warn); font: 500 12px/1 var(--font-ui); }
+    .rd-line-chev { flex: none; width: 18px; height: 18px; color: var(--n6); transition: transform .2s var(--ease); }
+    .rd-line.is-open .rd-line-chev { transform: rotate(180deg); }
+    .rd-line-detail {
+        padding: 0 16px 14px 72px;
+        p { margin: 0 0 10px; color: var(--n7); font: 400 13px/1.4 var(--font-ui); }
+    }
+    .rd-tasks {
+        display: grid;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        li {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 6px 10px;
+            color: var(--n9);
+            font: 500 13px/1.35 var(--font-ui);
+            > span:first-child { grid-column: 1 / -1; }
+            small { color: var(--n7); font: 500 12px/1 var(--font-fig); }
+            &.is-done { color: var(--n6); text-decoration: line-through; }
+            &.is-done .rd-task-bar i { background: var(--ok); }
+        }
+    }
+    .rd-event-lines { padding-bottom: 8px; }
+
+    // Achievements: the tracked one.
+    .rd-track {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 12px 14px;
+        margin: 0 16px 8px;
+        padding: 14px;
+        border-radius: var(--radius);
+        background: var(--n2);
+        .rd-ring { --ring: 60px; }
+        .rd-ring-c { font-size: 14px; }
+    }
+    .rd-track-text {
+        display: grid;
+        gap: 3px;
+        min-width: 0;
+        > small:first-child { color: var(--n7); font: 600 11px/1.2 var(--font-fig); letter-spacing: .08em; text-transform: uppercase; }
+        b { color: var(--n9); font: 600 16px/1.2 var(--font-ui); }
+        span { color: var(--n7); font: 500 13px/1.35 var(--font-ui); }
+        small.rd-num { color: var(--n9); font: 600 13px/1.2 var(--font-fig); }
+    }
+    .rd-track-actions {
+        grid-column: 1 / -1;
+        display: flex;
+        gap: 8px;
+        .rd-hub-btn { flex: 1; min-height: 40px; }
+    }
+
+    // ===== Activities =====
+    // The game's modules stay bound but out of sight: the cards replace them.
+    #rd-page-activities {
+        #breedingDisplay,
+        #farmDisplay,
+        #undergroundDisplay { display: none !important; }
+    }
+    .rd-acts {
+        display: grid;
+        gap: 8px;
+        padding: 0 16px 8px;
+    }
+    .rd-act {
+        display: grid;
+        gap: 12px;
+        min-width: 0;
+        padding: 12px 14px 6px;
+        border-radius: var(--radius);
+        background: var(--n2);
+        &.is-ready { box-shadow: inset 0 0 0 1px var(--ok); }
+    }
+    .rd-act-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-right: -8px;
+        > svg { flex: none; width: 20px; height: 20px; color: var(--n7); }
+        h3 { flex: 1; margin: 0; color: var(--n9); font: 700 20px/1.1 var(--font-fig); }
+    }
+    .rd-act-line {
+        margin: 0;
+        color: var(--n7);
+        font: 500 13px/1.35 var(--font-ui);
+        b { color: var(--n9); font-weight: 600; }
+        .is-ok { color: var(--ok); }
+    }
+    .rd-act-actions {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 8px;
+        .rd-hub-btn { min-width: 0; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+    .rd-act-switches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 4px;
+        margin: 0 -8px;
+        padding-top: 2px;
+        border-top: 1px solid var(--n3);
+    }
+
+    // Day care: one ring per egg, the Pokémon inside; a tap hatches a ready egg.
+    .rd-eggrings {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .rd-egg {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        cursor: pointer;
+        transition: transform .12s var(--ease);
+        .rd-ring { --ring: 48px; position: absolute; inset: 0; }
+        .rd-ring-fill { stroke: var(--n7); }
+        img { position: relative; width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; opacity: .75; }
+        .rd-egg-icon { position: relative; width: 18px; height: 18px; color: var(--n7); }
+        &.is-ready {
+            .rd-ring-fill { stroke: var(--ok); }
+            img { opacity: 1; }
+            .rd-egg-icon { color: var(--ok); }
+        }
+        &.is-empty .rd-ring-track { stroke-dasharray: 3 5; stroke: var(--n4); }
+    }
+
+    // Farm: the plots as a small map, figures beside it.
+    .rd-farm { display: flex; align-items: center; gap: 14px; }
+    .rd-plots {
+        flex: none;
+        display: grid;
+        grid-template-columns: repeat(5, 12px);
+        gap: 3px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        i { width: 12px; height: 12px; border-radius: 3px; background: var(--n4); }
+        i[data-c='growing'] { background: var(--n6); }
+        i[data-c='ripe'] { background: var(--ok); }
+        i[data-c='locked'] { background: transparent; box-shadow: inset 0 0 0 1px var(--n3); }
+    }
+    .rd-farm-text {
+        display: grid;
+        gap: 3px;
+        min-width: 0;
+        color: var(--n7);
+        font: 500 13px/1.35 var(--font-ui);
+        b { color: var(--n9); font: 600 16px/1.2 var(--font-fig); }
+        b.is-ok { color: var(--ok); }
+        small { font: 500 12px/1.2 var(--font-fig); }
+    }
+
+    // Underground: treasures found in the current mine.
+    .rd-mineline { display: grid; gap: 8px; }
+
+    // Shortcuts: a row of chips instead of a stacked table.
+    #rd-page-activities #shortcutsContainer {
+        margin: 8px 16px 16px;
+        border: 0;
+        background: transparent;
+        > .card-header { display: none; }
+        #shortcutsBody { padding: 0; }
+        table, tbody { display: block; width: auto; margin: 0; }
+        tbody { display: flex; flex-wrap: wrap; gap: 8px; }
+        tr, td { display: contents; }
+        .btn {
+            flex: none;
+            width: auto;
+            min-height: 40px;
+            margin: 0;
+            padding: 0 14px;
+            border: 0;
+            border-radius: 20px;
+            background: var(--n2);
+            color: var(--n9);
+            font: 500 14px/40px var(--font-ui);
+        }
+    }
+}
+
+@media (min-width: 700px) {
+    html.rd .rd-acts { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-items: start; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    html.rd {
+        .rd-ringtab:not([aria-selected='true']):hover,
+        .rd-line-head:hover { background: var(--n2); }
+        .rd-qcard:not([aria-disabled='true']):hover { background: var(--n3); }
+        .rd-text-btn:not(:disabled):hover { background: var(--n2); }
+        .rd-act .rd-text-btn:not(:disabled):hover { background: var(--n3); }
+        .rd-act .rd-hub-btn:not(:disabled, .is-primary):hover,
+        .rd-track .rd-hub-btn:not(:disabled, .is-primary):hover { background: var(--n4); }
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html.rd {
+        .rd-ringtab:active,
+        .rd-qcard:not([aria-disabled='true']):active,
+        .rd-egg:active { transform: scale(.97); }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    html.rd .rd-ring-fill { transition: none; }
+}

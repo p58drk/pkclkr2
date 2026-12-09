@@ -689,15 +689,6 @@ export default class RedesignShell {
             if (el && host && el.parentElement !== host) host.appendChild(el);
         };
         moveTo('rd-balls-tools', '#pokeballSelector');
-        // Hatchery module: the switch row opens the module body, above the eggs.
-        const eggList = document.querySelector('#breedingDisplay #eggList');
-        const hatchTools = document.getElementById('rd-hatch-tools');
-        if (eggList && hatchTools && hatchTools.parentElement !== eggList) eggList.prepend(hatchTools);
-        // Farm module: the switch row opens the module body, above the tools.
-        const farmBody = document.querySelector('#farmDisplay #plotListCard');
-        const farmTools = document.getElementById('rd-farm-tools');
-        if (farmBody && farmTools && farmTools.parentElement !== farmBody) farmBody.prepend(farmTools);
-        moveTo('rd-mine-tools', '#undergroundDisplay');
         moveTo('rd-oak-tools', '#oakItemsContainer');
         // Battle Frontier card: our welcome and switches open the card body.
         const bfCard = document.getElementById('battleFrontierInformation');
@@ -716,7 +707,6 @@ export default class RedesignShell {
         const farmFooter = document.querySelector('#farmModal .modal-footer');
         const farmModalTools = document.getElementById('rd-farmmodal-tools');
         if (farmFooter && farmModalTools && farmModalTools.parentElement !== farmFooter) farmFooter.prepend(farmModalTools);
-        moveTo('rd-tracker-go', '#achievementTrackerBody');
         // Safari: status bar under the window header, odds under the encounter stage.
         const safariBar = document.getElementById('rd-safari-bar');
         const safariHeader = document.querySelector('#safariModal .modal-header');
