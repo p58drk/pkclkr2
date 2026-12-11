@@ -374,30 +374,29 @@
                             </button>
                         </li>
                     </ol>
-                    <p class="rd-act-line">
-                        <!-- ko if: RedesignPages.hatchery().auto -->
-                        <b data-bind="text: RedesignPages.t('auto')"></b>
-                        <span data-bind="text: ' · ' + RedesignPages.hatchery().busy + ' ' + RedesignPages.t('eggsIncubating')"></span>
-                        <!-- /ko -->
-                        <!-- ko ifnot: RedesignPages.hatchery().auto -->
-                        <b class="rd-num" data-bind="text: RedesignPages.hatchery().ready + ' ' + RedesignPages.t('eggsReady'), css: { 'is-ok': RedesignPages.hatchery().ready > 0 }"></b>
-                        <span data-bind="text: ' · ' + RedesignPages.hatchery().incubating + ' ' + RedesignPages.t('eggsIncubating')"></span>
-                        <!-- ko if: RedesignPages.hatchery().free --><span data-bind="text: ' · ' + RedesignPages.hatchery().free + ' ' + RedesignPages.t('eggsFree')"></span><!-- /ko -->
-                        <!-- /ko -->
-                        <!-- ko if: RedesignPages.hatchery().queue --><span data-bind="text: ' · ' + RedesignPages.hatchery().queue + ' ' + RedesignPages.t('queue')"></span><!-- /ko -->
-                    </p>
-                    <!-- ko if: RedesignPages.hatchery().ready > 0 || RedesignPages.hatchery().showBuy -->
-                    <div class="rd-act-actions">
+                    <div class="rd-act-row">
+                        <p class="rd-act-line">
+                            <!-- ko if: RedesignPages.hatchery().auto -->
+                            <b data-bind="text: RedesignPages.t('auto')"></b>
+                            <span data-bind="text: ' · ' + RedesignPages.hatchery().busy + ' ' + RedesignPages.t('eggsIncubating')"></span>
+                            <!-- /ko -->
+                            <!-- ko ifnot: RedesignPages.hatchery().auto -->
+                            <b class="rd-num" data-bind="text: RedesignPages.hatchery().ready + ' ' + RedesignPages.t('eggsReady'), css: { 'is-ok': RedesignPages.hatchery().ready > 0 }"></b>
+                            <span data-bind="text: ' · ' + RedesignPages.hatchery().incubating + ' ' + RedesignPages.t('eggsIncubating')"></span>
+                            <!-- ko if: RedesignPages.hatchery().free --><span data-bind="text: ' · ' + RedesignPages.hatchery().free + ' ' + RedesignPages.t('eggsFree')"></span><!-- /ko -->
+                            <!-- /ko -->
+                            <!-- ko if: RedesignPages.hatchery().queue --><span data-bind="text: ' · ' + RedesignPages.hatchery().queue + ' ' + RedesignPages.t('queue')"></span><!-- /ko -->
+                        </p>
                         <!-- ko if: RedesignPages.hatchery().ready > 0 -->
                         <button type="button" class="rd-hub-btn is-primary" data-bind="click: () => RedesignPages.hatchAll(), text: RedesignPages.t('hatchReady') + ' (' + RedesignPages.hatchery().ready + ')'"></button>
                         <!-- /ko -->
                         <!-- ko if: RedesignPages.hatchery().showBuy -->
-                        <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.buyEggSlot(), enable: RedesignPages.hatchery().canBuy">
-                            <img src="assets/images/currency/questPoint.svg" alt="" aria-hidden="true"><span data-bind="text: RedesignPages.hatchery().buyLabel"></span>
+                        <!-- A new slot: « + » and its price; the full label for VoiceOver and the mouse. -->
+                        <button type="button" class="rd-hub-btn rd-buy-slot" data-bind="click: () => RedesignPages.buyEggSlot(), enable: RedesignPages.hatchery().canBuy, attr: { 'aria-label': RedesignPages.hatchery().buyLabel, title: RedesignPages.hatchery().buyLabel }">
+                            <svg aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-plus"></use></svg><img src="assets/images/currency/questPoint.svg" alt="" aria-hidden="true"><span class="rd-num" data-bind="text: RedesignPages.hatchery().buyCost"></span>
                         </button>
                         <!-- /ko -->
                     </div>
-                    <!-- /ko -->
                     <div class="rd-act-switches">
                         <!-- ko with: RedesignAutomation.Automation.find('autoHatch') -->
                         <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
@@ -437,22 +436,24 @@
                             <!-- ko if: RedesignPages.farm().replant --><span data-bind="text: RedesignPages.t('replant') + ' ' + RedesignPages.farm().replant"></span><!-- /ko -->
                             <!-- /ko -->
                             <!-- ko ifnot: RedesignPages.farm().auto -->
-                            <b class="rd-num" data-bind="text: RedesignPages.farm().ripe + ' ' + RedesignPages.t('ripe'), css: { 'is-ok': RedesignPages.farm().ripe > 0 }"></b>
+                            <p class="rd-farm-top">
+                                <b class="rd-num" data-bind="text: RedesignPages.farm().ripe + ' ' + RedesignPages.t('ripe'), css: { 'is-ok': RedesignPages.farm().ripe > 0 }"></b>
+                                <!-- ko if: RedesignPages.farm().next --><small class="rd-num" data-bind="text: RedesignPages.farm().next"></small><!-- /ko -->
+                            </p>
                             <span data-bind="text: RedesignPages.farm().growing + ' ' + RedesignPages.t('growing') + ' · ' + RedesignPages.farm().empty + ' ' + RedesignPages.t('emptyPlots')"></span>
-                            <!-- ko if: RedesignPages.farm().next --><small class="rd-num" data-bind="text: RedesignPages.farm().next"></small><!-- /ko -->
+                            <!-- /ko -->
+                            <!-- ko if: RedesignPages.farm().ripe > 0 || RedesignPages.farm().canPlant -->
+                            <div class="rd-act-actions">
+                                <!-- ko if: RedesignPages.farm().ripe > 0 -->
+                                <button type="button" class="rd-hub-btn is-primary" data-bind="click: () => RedesignPages.harvestAll(), text: RedesignPages.t('harvest') + ' (' + RedesignPages.farm().ripe + ')'"></button>
+                                <!-- /ko -->
+                                <!-- ko if: RedesignPages.farm().canPlant -->
+                                <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.plantAll(), text: RedesignPages.t('plant') + ' · ' + RedesignPages.farm().berryName"></button>
+                                <!-- /ko -->
+                            </div>
                             <!-- /ko -->
                         </div>
                     </div>
-                    <!-- ko if: RedesignPages.farm().ripe > 0 || RedesignPages.farm().canPlant -->
-                    <div class="rd-act-actions">
-                        <!-- ko if: RedesignPages.farm().ripe > 0 -->
-                        <button type="button" class="rd-hub-btn is-primary" data-bind="click: () => RedesignPages.harvestAll(), text: RedesignPages.t('harvest') + ' (' + RedesignPages.farm().ripe + ')'"></button>
-                        <!-- /ko -->
-                        <!-- ko if: RedesignPages.farm().canPlant -->
-                        <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.plantAll(), text: RedesignPages.t('plant') + ' · ' + RedesignPages.farm().berryName"></button>
-                        <!-- /ko -->
-                    </div>
-                    <!-- /ko -->
                     <div class="rd-act-switches">
                         <!-- ko with: RedesignAutomation.Automation.find('autoFarm') -->
                         <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">

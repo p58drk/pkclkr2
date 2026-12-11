@@ -250,7 +250,7 @@ html.rd #townMap {
     html.rd #rd-slot-combat { padding-top: 8px; }
 }
 html.rd #rd-slot-combat { padding: 0; }
-html.rd #rd-slot-combat #mapBody { margin: 0 16px; border-radius: var(--radius); overflow: hidden; }
+html.rd #rd-slot-combat #mapBody { margin: 8px 16px 0; border-radius: var(--radius); overflow: hidden; }
 
 // ----- Bottom spacing: reserve room for the mini bar only when it shows -----
 @media (max-width: 1099.98px) {
@@ -385,19 +385,24 @@ html.rd :is(#routeInfoModal, #pokedexModal, #breedingModal) {
     .pokemon-seen-but-not-caught { filter: grayscale(1); opacity: .55; }
 }
 
-// Map hover label: a centred tag in its own row, between the subregional travel bar and
-// the map (upstream drops it in pixel font over the travel bar). The row keeps its
-// height while empty, so the map never jumps.
+// Map hover label: a centred tag floating over the top of the map (upstream drops it in
+// pixel font over the travel bar). It takes no room, so the map sits right under the
+// subregional travel bar and never jumps when the label comes and goes.
 html.rd #mapBody { position: relative; }
 html.rd #mapTooltip {
-    position: static !important;
+    // No top: it stays where it would sit in the flow, i.e. on the map's top edge.
+    position: absolute !important;
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 1;
     display: flex !important;
     align-items: center;
     justify-content: center;
     width: fit-content;
-    max-width: 100%;
+    max-width: ~"calc(100% - 16px)";
     min-height: 28px;
-    margin: 0 auto 8px !important;
+    margin: 8px auto 0 !important;
     padding: 4px 12px !important;
     border: 0 !important;
     border-radius: 14px;
@@ -405,7 +410,7 @@ html.rd #mapTooltip {
     color: var(--n9) !important;
     font: 600 13px/20px var(--font-ui) !important;
     pointer-events: none;
-    &:empty::before { content: '\00a0'; }
+    &:empty { display: none !important; }
 }
 
 // ----- Loading screen: logo below the Dynamic Island, loader centred under it -----

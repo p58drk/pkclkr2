@@ -386,11 +386,12 @@ html.rd {
         gap: 8px;
         padding: 0 16px 8px;
     }
+    // Sized so the three cards fit an iPhone screen without scrolling (15 Pro Max, home screen app).
     .rd-act {
         display: grid;
-        gap: 12px;
+        gap: 10px;
         min-width: 0;
-        padding: 12px 14px 6px;
+        padding: 10px 14px 4px;
         border-radius: var(--radius);
         background: var(--n2);
         &.is-ready { box-shadow: inset 0 0 0 1px var(--ok); }
@@ -402,6 +403,8 @@ html.rd {
         margin-right: -8px;
         > svg { flex: none; width: 20px; height: 20px; color: var(--n7); }
         h3 { flex: 1; margin: 0; color: var(--n9); font: 700 20px/1.1 var(--font-fig); }
+        // The 40px target reaches into the padding: the header is as tall as its title.
+        .rd-text-btn { margin-block: -8px; }
     }
     .rd-act-line {
         margin: 0;
@@ -410,20 +413,40 @@ html.rd {
         b { color: var(--n9); font-weight: 600; }
         .is-ok { color: var(--ok); }
     }
+    // Status line with its actions at the end; the buttons drop below when the line is long.
+    .rd-act-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        .rd-act-line { flex: 1 1 auto; }
+        .rd-hub-btn { flex: none; }
+        .rd-buy-slot { gap: 4px; padding: 0 12px 0 8px; svg { width: 16px; height: 16px; } }
+    }
     .rd-act-actions {
         display: grid;
         grid-auto-flow: column;
         grid-auto-columns: 1fr;
         gap: 8px;
-        .rd-hub-btn { min-width: 0; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+    .rd-act-row .rd-hub-btn,
+    .rd-act-actions .rd-hub-btn {
+        min-width: 0;
+        min-height: 36px;
+        padding: 0 12px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
     }
     .rd-act-switches {
         display: flex;
         flex-wrap: wrap;
         gap: 0 4px;
-        margin: 0 -8px;
+        margin: 0 -6px;
         padding-top: 2px;
         border-top: 1px solid var(--n3);
+        .rd-mini-switch { gap: 6px; padding: 0 6px; }
     }
 
     // Day care: one ring per egg, the Pokémon inside; a tap hatches a ready egg.
@@ -467,6 +490,13 @@ html.rd {
 
     // Farm: the plots as a small map, figures beside it.
     .rd-farm { display: flex; align-items: center; gap: 14px; }
+    .rd-farm-top {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin: 0;
+        small { color: var(--n6); }
+    }
     .rd-plots {
         flex: none;
         display: grid;
@@ -483,9 +513,11 @@ html.rd {
         i[data-c='locked'] { background: transparent; box-shadow: inset 0 0 0 1px var(--n3); }
     }
     .rd-farm-text {
+        flex: 1;
         display: grid;
         gap: 3px;
         min-width: 0;
+        .rd-act-actions { margin-top: 5px; }
         color: var(--n7);
         font: 500 13px/1.35 var(--font-ui);
         b { color: var(--n9); font: 600 16px/1.2 var(--font-fig); }
@@ -519,6 +551,13 @@ html.rd {
             font: 500 14px/40px var(--font-ui);
         }
     }
+}
+
+// Phones: no page title (the tab bar names the page, as on Battle), so the three cards fit
+// the screen without scrolling, French labels included.
+@media (max-width: 699.98px) {
+    html.rd #rd-page-activities .rd-page-title { display: none; }
+    html.rd .rd-acts { padding-top: 12px; }
 }
 
 @media (min-width: 700px) {

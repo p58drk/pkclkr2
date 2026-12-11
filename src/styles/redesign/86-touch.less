@@ -140,3 +140,19 @@ html.rd {
     // Credits: the sprite lists kept one line each and pushed the window to 823 px wide.
     #creditsModal td.tight.text-muted { width: 55%; white-space: normal; }
 }
+
+// Hatchery window on phones: one scroller. The list scrolled inside the sheet body, which
+// scrolled too (the list's height is in vh, taller than the visible screen in Safari):
+// on iPhone the finger moved neither. The list now grows and the sheet body scrolls it;
+// the lazy loader finds the sheet body as its scrolling parent and keeps loading.
+@media (max-width: 699.98px) {
+    html.rd #breedingModal {
+        .scrolling-div-breeding-list,
+        .scrolling-div-breeding-list-queue,
+        .scrolling-div-breeding-filters,
+        .scrolling-div-breeding-filters-queue {
+            height: auto !important;
+            overflow: visible !important;
+        }
+    }
+}
