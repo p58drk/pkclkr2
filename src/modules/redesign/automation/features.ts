@@ -1,7 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Feature definitions. Each one names the userscript it replaces and what was repaired.
-import Automation from './Automation';
+import Automation, { lang } from './Automation';
 import Amount from '../../wallet/Amount';
+import Weather from '../../weather/Weather';
+import WeatherType from '../../weather/WeatherType';
+import { typeLabel } from '../labels';
 
 // Why a feature cannot run yet, shown under its name in the Menu.
 const LOCKED = {
@@ -571,5 +574,62 @@ Automation.register({
             const egg = slot();
             if (!egg.isNone() && !egg.canHatch()) egg.steps(egg.totalSteps);
         });
+    },
+});
+
+// simpleweatherchanger.user.js: the chosen weather everywhere (rule change). It is written
+// to the game's own regional weather, so attack bonuses, weather requirements, the map and
+// the ship window all follow. The game draws a new weather when the hour changes: the tick
+// puts the choice back. The natural weather only depends on the date, so switching off
+// draws it again.
+const WEATHER_NAMES: Record<keyof typeof WeatherType, { fr: string; en: string }> = {
+    Clear: { fr: 'Dégagé', en: 'Clear' },
+    Overcast: { fr: 'Couvert', en: 'Overcast' },
+    Rain: { fr: 'Pluie', en: 'Rain' },
+    Thunderstorm: { fr: 'Orage', en: 'Thunderstorm' },
+    Snow: { fr: 'Neige', en: 'Snow' },
+    Hail: { fr: 'Grêle', en: 'Hail' },
+    Blizzard: { fr: 'Blizzard', en: 'Blizzard' },
+    Harsh_Sunlight: { fr: 'Soleil intense', en: 'Harsh sunlight' },
+    Sandstorm: { fr: 'Tempête de sable', en: 'Sandstorm' },
+    Fog: { fr: 'Brouillard', en: 'Fog' },
+    Windy: { fr: 'Vent', en: 'Windy' },
+};
+const applyWeather = (name: string) => {
+    const type = WeatherType[name as keyof typeof WeatherType] ?? WeatherType.Clear;
+    Weather.regionalWeather.forEach((weather) => weather(type));
+};
+
+Automation.register({
+    id: 'weatherChoice',
+    group: 'custom',
+    name: { fr: 'Météo au choix', en: 'Choose the weather' },
+    description: {
+        fr: 'La météo choisie s’applique dans toutes les régions, sans changer avec l’heure : bonus de type, quêtes et rencontres liées à la météo. L’appli météo du jeu garde ses prévisions normales.',
+        en: 'The chosen weather applies in every region and no longer changes with the hour: type bonuses, quests and encounters tied to the weather. The game’s weather app keeps its normal forecast.',
+    },
+    warning: {
+        fr: 'Change les règles du jeu tant que c’est actif. Rien n’est écrit dans la sauvegarde ; à la désactivation, la météo normale revient.',
+        en: 'Changes the game rules while enabled. Nothing is written to the save; switching off brings the normal weather back.',
+    },
+    options: [
+        {
+            key: 'weather',
+            label: { fr: 'Météo', en: 'Weather' },
+            type: 'select',
+            default: 'Clear',
+            choices: Object.entries(WEATHER_NAMES).map(([value, label]) => ({ value, label })),
+        },
+    ],
+    intervalMs: 250,
+    enable: (ctx) => applyWeather(ctx.opt('weather')),
+    tick: (ctx) => applyWeather(ctx.opt('weather')),
+    disable: () => Weather.generateWeather(new Date()),
+    status: (ctx) => {
+        const name = ctx.opt('weather') as keyof typeof WeatherType;
+        const effects = (Weather.weatherConditions[WeatherType[name]]?.multipliers ?? []).map(({ type, multiplier }) => (
+            `${typeLabel(type)} ×${lang() === 'fr' ? String(multiplier).replace('.', ',') : multiplier}`
+        ));
+        return [WEATHER_NAMES[name]?.[lang()], effects.join(', ')].filter(Boolean).join(' · ');
     },
 });
