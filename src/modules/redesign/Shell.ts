@@ -43,6 +43,7 @@ const resolveScriptGlobals = (): any => {
         SafariTownContent: get('SafariTownContent'),
         BaitList: get('BaitList'),
         BaitType: get('BaitType'),
+        PurifyChamber: get('PurifyChamber'),
     };
 };
 
@@ -711,6 +712,10 @@ export default class RedesignShell {
         const safariBar = document.getElementById('rd-safari-bar');
         const safariHeader = document.querySelector('#safariModal .modal-header');
         if (safariBar && safariHeader && safariBar.previousElementSibling !== safariHeader) safariHeader.after(safariBar);
+        // Purify Chamber window footer: first, before « Close ».
+        const purifyFooter = document.querySelector('#purifyChamberModal .modal-footer');
+        const purifyTools = document.getElementById('rd-purify-tools');
+        if (purifyFooter && purifyTools && purifyTools.parentElement !== purifyFooter) purifyFooter.prepend(purifyTools);
         moveTo('rd-safari-odds', '#safariBattleModal .modal-body');
         // The start menu's item list becomes the Menu page's game section.
         const list = document.querySelector('#startMenu .dropdown-menu');

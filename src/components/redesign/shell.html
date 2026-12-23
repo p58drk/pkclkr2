@@ -684,6 +684,11 @@
                 <i aria-hidden="true"></i><span data-bind="text: RedesignShell.label('mineFindInstant')"></span>
             </button>
         </div>
+        <div id="rd-purify-tools" class="rd-inline-tools" data-bind="with: RedesignAutomation.Automation.find('autoPurify')">
+            <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false', title: description() }">
+                <i aria-hidden="true"></i><span data-bind="text: name()"></span>
+            </button>
+        </div>
         <div id="rd-oak-tools" class="rd-module-tools" data-bind="with: RedesignAutomation.Automation.find('oakItemsUnlimited')">
             <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
                 <i aria-hidden="true"></i><span data-bind="text: RedesignShell.label('oakNoLimit')"></span>

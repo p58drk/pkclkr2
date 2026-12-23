@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Feature definitions. Each one names the userscript it replaces and what was repaired.
-import Automation, { lang } from './Automation';
+import Automation, { lang, type AutomationContext } from './Automation';
 import Amount from '../../wallet/Amount';
 import Weather from '../../weather/Weather';
 import WeatherType from '../../weather/WeatherType';
@@ -12,6 +12,7 @@ const LOCKED = {
     farming: { fr: 'Se débloque avec la ferme, plus loin dans l’aventure.', en: 'Unlocks with the Farm, later in the adventure.' },
     underground: { fr: 'Se débloque avec le souterrain, plus loin dans l’aventure.', en: 'Unlocks with the Underground, later in the adventure.' },
     quests: { fr: 'Se débloque à la fin des quêtes du tutoriel (Progrès > Histoires).', en: 'Unlocks once the Tutorial Quests are done (Progress > Quest lines).' },
+    purify: { fr: 'Se débloque avec la chambre de purification d’Orre (histoire « Shadows in the Desert »).', en: 'Unlocks with the Purify Chamber in Orre (“Shadows in the Desert” quest line).' },
     battleItems: { fr: 'Désactivé par un mode de défi actif.', en: 'Disabled by an active challenge mode.' },
 };
 
@@ -209,6 +210,78 @@ Automation.register({
             }
             if (player.itemList[name]() > 0) ItemHandler.useItem(name, 1);
         });
+    },
+});
+
+// Purify Chamber: purify as soon as the flow is full, then line up the next Shadow Pokémon
+// (no userscript equivalent). Every step goes through the game's own purify(); the flow cost
+// only depends on how many are already purified, so the strongest first is never a loss.
+// The target is selected ahead of time: the chamber shows who is next, and the game only
+// restores the flow of a save that has a selected Pokémon.
+const shadowTarget = (ctx: AutomationContext) => {
+    const { App } = ctx.g;
+    const { Shadow } = ctx.w.GameConstants.ShadowStatus;
+    const selected = App.game.purifyChamber.selectedPokemon();
+    if (ctx.opt('order') === 'selected' && selected?.shadow === Shadow) return selected;
+    const shadows = (App.game.party.caughtPokemon as any[]).filter((p) => p.shadow === Shadow);
+    if (ctx.opt('order') === 'selected') return shadows[0];
+    let best: any;
+    let bestAttack = -1;
+    shadows.forEach((p) => {
+        const attack = p.calculateAttack();
+        if (attack > bestAttack) { best = p; bestAttack = attack; }
+    });
+    return best;
+};
+Automation.register({
+    id: 'autoPurify',
+    group: 'vanilla',
+    name: { fr: 'Auto-purification', en: 'Auto purify' },
+    description: {
+        fr: 'Purifie un Pokémon obscur dès que le flux de la chambre de purification est plein, puis passe au suivant.',
+        en: 'Purifies a Shadow Pokémon as soon as the Purify Chamber’s flow is full, then moves on to the next one.',
+    },
+    intervalMs: 1000,
+    options: [
+        {
+            key: 'order',
+            label: { fr: 'Purifier d’abord', en: 'Purify first' },
+            type: 'select',
+            default: 'attack',
+            choices: [
+                { value: 'attack', label: { fr: 'Le plus fort', en: 'The strongest' } },
+                { value: 'selected', label: { fr: 'Celui de la chambre', en: 'Chamber choice' } },
+            ],
+        },
+    ],
+    available: (ctx) => ctx.g.PurifyChamber.requirements.isCompleted(),
+    unavailable: LOCKED.purify,
+    // The game's « Maximum Flow » notice stays 15 minutes and asks for a purification that
+    // is about to happen: held back while this runs, back when it is switched off.
+    enable: (ctx) => { ctx.g.App.game.purifyChamber.notified = true; },
+    disable: (ctx) => { ctx.g.App.game.purifyChamber.notified = false; },
+    tick: (ctx) => {
+        const chamber = ctx.g.App.game.purifyChamber;
+        const target = shadowTarget(ctx);
+        if (!target) return;
+        if (chamber.selectedPokemon() !== target) chamber.selectedPokemon(target);
+        if (!chamber.canPurify()) return;
+        chamber.purify();
+        chamber.notified = true;
+        const { Notifier, NotificationConstants, PokemonHelper } = ctx.w;
+        const name = PokemonHelper.displayName(target.name);
+        Notifier.notify({
+            message: lang() === 'fr' ? `${name} est purifié.` : `${name} has been purified.`,
+            pokemonImage: PokemonHelper.getImage(target.id),
+            type: NotificationConstants.NotificationOption.success,
+        });
+    },
+    status: (ctx) => {
+        const chamber = ctx.g.App.game.purifyChamber;
+        const target = shadowTarget(ctx);
+        if (!target) return lang() === 'fr' ? 'Aucun Pokémon obscur' : 'No Shadow Pokémon';
+        const percent = Math.floor((100 * chamber.currentFlow()) / chamber.flowNeeded());
+        return `${percent}${lang() === 'fr' ? '\u00a0' : ''}% · ${ctx.w.PokemonHelper.displayName(target.name)}`;
     },
 });
 
