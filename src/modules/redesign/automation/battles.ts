@@ -40,12 +40,12 @@ const MSG = {
 // ---------------------------------------------------------------- auto clicker
 
 // enhancedautoclicker.user.js: click attack on every battle type.
-// Rate 1-1000/s (the original script went to 100/s with a ×5 multiplier). Up to 20/s
+// Rate 1-2500/s (the original script went to 100/s with a ×5 multiplier). Up to 20/s
 // the average stays within the game's own limit; above, it exceeds it. Every click goes
 // through the game's real click code path (statistics, challenges, catching, defeat).
 const GAME_CLICK_CAP = 20;
-const MAX_RATE = 1000;
-const RATES = [1, 5, 10, 20, 50, 100, 200, 500, 1000];
+const MAX_RATE = 2500;
+const RATES = [1, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 2500];
 let clickDebt = 0;
 let lastClickTick = 0;
 Automation.register({
@@ -71,7 +71,7 @@ Automation.register({
         const now = Date.now();
         const elapsed = lastClickTick ? Math.min(now - lastClickTick, 1000) : 0;
         lastClickTick = now;
-        // Up to a quarter second of clicks per tick (250 at 1000/s), so background ticks keep pace.
+        // Up to a quarter second of clicks per tick (625 at 2500/s), so background ticks keep pace.
         clickDebt = Math.min(clickDebt + (rate * elapsed) / 1000, Math.max(20, rate / 4));
         const clicks = Math.floor(clickDebt);
         if (clicks < 1) return;
