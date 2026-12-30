@@ -45,7 +45,7 @@ const MSG = {
 // through the game's real click code path (statistics, challenges, catching, defeat).
 const GAME_CLICK_CAP = 20;
 const MAX_RATE = 2500;
-const RATES = [1, 5, 10, 20, 50, 100, 200, 500, 1000, 2500];
+const RATES = [1, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 2500];
 let clickDebt = 0;
 let lastClickTick = 0;
 Automation.register({
