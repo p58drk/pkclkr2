@@ -42,7 +42,9 @@ const TEXT = {
         manage: 'Gérer', eggsFree: 'libres', nextRipe: 'Prochaine dans', buySlot: 'Acheter un emplacement',
         mineFound: 'Trésors trouvés', mineSearching: 'Recherche d’une mine', mineNone: 'Aucune mine en cours',
         dailyShort: 'Du jour', linesShort: 'Histoires', achShort: 'Succès', toClaim: 'à réclamer', inProgress: 'en cours',
-        step: 'Étape', paused: 'En pause', noLines: 'Aucune histoire en cours. Les nouvelles s’ouvrent aux tableaux d’affichage des villes et au fil de l’aventure.',
+        step: 'Étape', paused: 'En pause', pause: 'Mettre en pause', resume: 'Reprendre', resumeAll: 'Tout reprendre',
+        pauseStory: 'Histoire principale : elle ne se met pas en pause.', pauseWhere: 'Pause possible en ville ou sur une route.',
+        noLines: 'Aucune histoire en cours. Les nouvelles s’ouvrent aux tableaux d’affichage des villes et au fil de l’aventure.',
         tracked: 'Succès suivi', noTracked: 'Aucun succès suivi',
         nearly: 'Presque débloqués', track: 'Suivre', trackedPill: 'Suivi', tier: 'Palier', unlocked: 'Débloqué',
         nextUp: 'Suivre : ', allFilter: 'Tous', mapFilter: 'Sur la carte', trackHint: 'Touchez un succès ci-dessous pour le suivre.',
@@ -66,7 +68,9 @@ const TEXT = {
         manage: 'Manage', eggsFree: 'free', nextRipe: 'Next in', buySlot: 'Buy a slot',
         mineFound: 'Treasures found', mineSearching: 'Looking for a mine', mineNone: 'No mine in progress',
         dailyShort: 'Daily', linesShort: 'Quest lines', achShort: 'Achievements', toClaim: 'to claim', inProgress: 'in progress',
-        step: 'Step', paused: 'Paused', noLines: 'No quest line in progress. New ones open at town bulletin boards and along the adventure.',
+        step: 'Step', paused: 'Paused', pause: 'Pause', resume: 'Resume', resumeAll: 'Resume all',
+        pauseStory: 'Main story: it can’t be paused.', pauseWhere: 'Can be paused in a town or on a route.',
+        noLines: 'No quest line in progress. New ones open at town bulletin boards and along the adventure.',
         tracked: 'Tracked achievement', noTracked: 'No achievement tracked',
         nearly: 'Almost there', track: 'Track', trackedPill: 'Tracked', tier: 'Tier', unlocked: 'Unlocked',
         nextUp: 'Track: ', allFilter: 'All', mapFilter: 'On the map', trackHint: 'Tap an achievement below to track it.',
@@ -286,7 +290,8 @@ const openQuestList = () => { try { w.$('#QuestModal').modal('show'); } catch { 
 
 // ----- Progress: summary rings that also switch the section -----
 const QLS = () => w.QuestLineState ?? g('QuestLineState');
-const isOpenLine = (l: any) => [QLS().started, QLS().suspended].includes(l.state());
+const isStartedLine = (l: any) => l.state() === QLS().started;
+const linePaused = (l: any) => l.state() === QLS().suspended;
 const summary = ko.pureComputed(() => safe(() => {
     const q = g('App').game.quests;
     const daily = q.isDailyQuestsUnlocked() ? q.questList() : [];
@@ -295,7 +300,7 @@ const summary = ko.pureComputed(() => safe(() => {
     const linesDone = lines.filter((l: any) => l.state() === QLS().ended).length;
     return {
         daily: { done: dailyDone, total: daily.length, claim: daily.filter((quest: any) => questState(quest) === 'claim').length, f: daily.length ? dailyDone / daily.length : 0 },
-        lines: { done: linesDone, total: lines.length, open: lines.filter(isOpenLine).length, f: lines.length ? linesDone / lines.length : 0 },
+        lines: { done: linesDone, total: lines.length, open: lines.filter(isStartedLine).length, f: lines.length ? linesDone / lines.length : 0 },
     };
 }, null));
 
@@ -310,7 +315,8 @@ const achievementSummary = ko.pureComputed(() => safe(() => {
 const achievementFraction = (a: any) => clamp01(parseFloat(a.getProgressPercentage()) / 100);
 
 // Quest lines in progress: overall progress = finished steps + the current one.
-const openLines = ko.pureComputed(() => safe(() => g('App').game.quests.questLines().filter(isOpenLine), [] as any[]));
+const openLines = ko.pureComputed(() => safe(() => g('App').game.quests.questLines().filter(isStartedLine), [] as any[]));
+const pausedLines = ko.pureComputed(() => safe(() => g('App').game.quests.questLines().filter(linePaused), [] as any[]));
 const lineTotal = (l: any) => l.totalQuests || l.quests().length || 1;
 const lineFraction = (l: any) => {
     const total = lineTotal(l);
@@ -327,9 +333,20 @@ const lineTasks = (l: any) => safe(() => {
     const tasks = step.quests ? step.quests : [step];
     return tasks.filter((task: any) => !hide || !task.isCompleted());
 }, [] as any[]);
-const linePaused = (l: any) => l.state() === QLS().suspended;
 const openLine = ko.observable<string | null>(null);
 const toggleLine = (l: any) => openLine(openLine() === l.name ? null : l.name);
+// Pausing follows the game's rules (bulletin board lines only, in a town or on a route).
+// Resuming works from here too, instead of only at the board where the line was accepted.
+const pauseBlocker = (l: any) => safe(() => {
+    if (l.isPausable()) return '';
+    return l.disablePausing || l.bulletinBoard === g('GameConstants').BulletinBoards.None ? t('pauseStory') : t('pauseWhere');
+}, '');
+const pauseLine = (l: any) => safe(() => {
+    l.suspendQuest();
+    if (linePaused(l) && openLine() === l.name) openLine(null);
+}, undefined);
+const resumeLine = (l: any) => safe(() => l.resumeSuspendedQuest(), undefined);
+const resumeAllLines = () => pausedLines().forEach(resumeLine);
 
 // Achievements: the tracked one, then the closest ones to finish (tap to track).
 const tracked = ko.pureComputed(() => safe(() => {
@@ -576,6 +593,11 @@ const RedesignPages = {
     achievementSummary,
     achievementFraction,
     openLines,
+    pausedLines,
+    pauseBlocker,
+    pauseLine,
+    resumeLine,
+    resumeAllLines,
     lineFraction,
     lineStep,
     lineTask,

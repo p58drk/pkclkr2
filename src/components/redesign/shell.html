@@ -174,34 +174,18 @@
 
             <!-- Quest lines in progress: ring = steps done, tap to see the current tasks. -->
             <section class="rd-psec rd-psec-lines">
-                <p class="rd-empty" data-bind="visible: !RedesignPages.openLines().length, text: RedesignPages.t('noLines')"></p>
-                <ul class="rd-lines" data-bind="foreach: RedesignPages.openLines">
-                    <li class="rd-line" data-bind="css: { 'is-open': RedesignPages.openLine() === $data.name }">
-                        <button type="button" class="rd-line-head" data-bind="click: () => RedesignPages.toggleLine($data), attr: { 'aria-expanded': RedesignPages.openLine() === $data.name ? 'true' : 'false' }">
-                            <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.lineFraction($data), c: () => RedesignPages.lineStep($data) } } --><!-- /ko -->
-                            <span class="rd-line-text">
-                                <b>
-                                    <span data-bind="text: $data.displayName"></span>
-                                    <!-- ko if: RedesignPages.linePaused($data) --><small class="rd-line-paused" data-bind="text: RedesignPages.t('paused')"></small><!-- /ko -->
-                                </b>
-                                <small data-bind="text: RedesignPages.lineTask($data)"></small>
-                            </span>
-                            <svg class="rd-line-chev" aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-down"></use></svg>
-                        </button>
-                        <!-- ko if: RedesignPages.openLine() === $data.name -->
-                        <div class="rd-line-detail">
-                            <p data-bind="text: $data.description"></p>
-                            <ul class="rd-tasks" data-bind="foreach: RedesignPages.lineTasks($data)">
-                                <li data-bind="css: { 'is-done': $data.isCompleted() }">
-                                    <span data-bind="text: $data.description"></span>
-                                    <span class="rd-task-bar" aria-hidden="true"><i data-bind="style: { transform: 'scaleX(' + Math.max(0, Math.min(1, $data.progress())) + ')' }"></i></span>
-                                    <small class="rd-num" data-bind="text: $data.progressText()"></small>
-                                </li>
-                            </ul>
-                        </div>
+                <p class="rd-empty" data-bind="visible: !RedesignPages.openLines().length && !RedesignPages.pausedLines().length, text: RedesignPages.t('noLines')"></p>
+                <ul class="rd-lines" data-bind="template: { name: 'rdLineTemplate', foreach: RedesignPages.openLines }"></ul>
+                <!-- Paused lines: out of the way, one tap to resume. -->
+                <div class="rd-paused-lines" data-bind="visible: RedesignPages.pausedLines().length" style="display: none;">
+                    <header class="rd-psec-head">
+                        <h3 class="rd-psec-title" data-bind="text: RedesignPages.t('paused')"></h3>
+                        <!-- ko if: RedesignPages.pausedLines().length > 1 -->
+                        <button type="button" class="rd-text-btn" data-bind="click: () => RedesignPages.resumeAllLines(), text: RedesignPages.t('resumeAll')"></button>
                         <!-- /ko -->
-                    </li>
-                </ul>
+                    </header>
+                    <ul class="rd-lines" data-bind="template: { name: 'rdLineTemplate', foreach: RedesignPages.pausedLines }"></ul>
+                </div>
                 <!-- Event quest lines not started yet (modules/redesign/automation/events.ts). -->
                 <div id="rd-event-lines" class="rd-event-lines" data-bind="visible: RedesignEvents.questLines().length" style="display: none;">
                     <h3 class="rd-psec-title" data-bind="text: RedesignPages.t('eventLines')"></h3>
@@ -653,6 +637,47 @@
             <svg viewBox="0 0 44 44"><circle class="rd-ring-track" cx="22" cy="22" r="18"></circle><circle class="rd-ring-fill" cx="22" cy="22" r="18" data-bind="attr: { 'stroke-dashoffset': RedesignPages.ringOffset(f()) }"></circle></svg>
             <b class="rd-ring-c rd-num" data-bind="text: c()"></b>
         </span>
+    </script>
+
+    <!-- One quest line in progress or paused: ring = steps done, tap to see its tasks. -->
+    <script type="text/html" id="rdLineTemplate">
+        <li class="rd-line" data-bind="css: { 'is-open': RedesignPages.openLine() === $data.name }">
+            <div class="rd-line-row">
+            <button type="button" class="rd-line-head" data-bind="click: () => RedesignPages.toggleLine($data), attr: { 'aria-expanded': RedesignPages.openLine() === $data.name ? 'true' : 'false' }">
+                <!-- ko template: { name: 'rdRingTemplate', data: { f: () => RedesignPages.lineFraction($data), c: () => RedesignPages.lineStep($data) } } --><!-- /ko -->
+                <span class="rd-line-text">
+                    <b>
+                        <span data-bind="text: $data.displayName"></span>
+                    </b>
+                    <small data-bind="text: RedesignPages.lineTask($data)"></small>
+                </span>
+                <svg class="rd-line-chev" aria-hidden="true"><use href="assets/images/redesign/icons.svg#i-chevron-down"></use></svg>
+            </button>
+            <!-- ko if: RedesignPages.linePaused($data) -->
+            <button type="button" class="rd-hub-btn rd-line-resume" data-bind="click: () => RedesignPages.resumeLine($data), text: RedesignPages.t('resume'), attr: { 'aria-label': RedesignPages.t('resume') + ' : ' + $data.displayName }"></button>
+            <!-- /ko -->
+            </div>
+            <!-- ko if: RedesignPages.openLine() === $data.name -->
+            <div class="rd-line-detail">
+                <p data-bind="text: $data.description"></p>
+                <ul class="rd-tasks" data-bind="foreach: RedesignPages.lineTasks($data)">
+                    <li data-bind="css: { 'is-done': $data.isCompleted() }">
+                        <span data-bind="text: $data.description"></span>
+                        <span class="rd-task-bar" aria-hidden="true"><i data-bind="style: { transform: 'scaleX(' + Math.max(0, Math.min(1, $data.progress())) + ')' }"></i></span>
+                        <small class="rd-num" data-bind="text: $data.progressText()"></small>
+                    </li>
+                </ul>
+                <!-- ko ifnot: RedesignPages.linePaused($data) -->
+                <div class="rd-line-foot">
+                    <!-- ko ifnot: RedesignPages.pauseBlocker($data) -->
+                    <button type="button" class="rd-hub-btn" data-bind="click: () => RedesignPages.pauseLine($data), text: RedesignPages.t('pause')"></button>
+                    <!-- /ko -->
+                    <!-- ko if: RedesignPages.pauseBlocker($data) --><small data-bind="text: RedesignPages.pauseBlocker($data)"></small><!-- /ko -->
+                </div>
+                <!-- /ko -->
+            </div>
+            <!-- /ko -->
+        </li>
     </script>
 
     <!-- Shell-owned controls relocated into upstream modules at boot (see relocate()). -->
