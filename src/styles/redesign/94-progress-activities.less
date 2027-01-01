@@ -230,7 +230,15 @@ html.rd {
         }
     }
     .rd-line.is-open .rd-line-text > small { display: none; }
-    .rd-line-paused { color: var(--warn); font: 500 12px/1 var(--font-ui); }
+    .rd-line-row { display: flex; align-items: center; .rd-line-head { flex: 1; min-width: 0; } }
+    .rd-line-resume { flex: none; margin-right: 16px; }
+    .rd-line-foot { margin-top: 12px; small { color: var(--n7); font: 400 13px/1.4 var(--font-ui); } }
+    .rd-paused-lines {
+        .rd-psec-head { min-height: 44px; margin-top: 8px; }
+        .rd-psec-title { margin: 0 auto 0 0; }
+        .rd-ring { opacity: .55; }
+        .rd-line-chev { display: none; }
+    }
     .rd-line-chev { flex: none; width: 18px; height: 18px; color: var(--n6); transition: transform .2s var(--ease); }
     .rd-line.is-open .rd-line-chev { transform: rotate(180deg); }
     .rd-line-detail {

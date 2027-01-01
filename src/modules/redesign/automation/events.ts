@@ -34,8 +34,6 @@ const TEXT: Record<string, Label> = {
     close: { fr: 'Fermer', en: 'Close' },
     lines: { fr: 'Histoires d’événement', en: 'Event quest lines' },
     begin: { fr: 'Commencer', en: 'Start' },
-    resume: { fr: 'Reprendre', en: 'Resume' },
-    paused: { fr: 'En pause', en: 'Paused' },
     ready: { fr: 'Disponible', en: 'Available' },
     eventOff: { fr: 'Disponible quand « {e} » est actif.', en: 'Available while “{e}” is on.' },
     tutorial: { fr: 'Disponible après les quêtes du tutoriel.', en: 'Available after the Tutorial Quests.' },
@@ -255,27 +253,26 @@ const RedesignEvents = {
         const tutorialDone = game.quests.getQuestLine('Tutorial Quests')?.state() === QuestLineState.ended;
         return game.quests.questLines()
             .filter((ql: any) => ql.requirement instanceof SpecialEventRequirement)
-            .filter((ql: any) => ql.state() === QuestLineState.inactive || ql.state() === QuestLineState.suspended)
+            .filter((ql: any) => ql.state() === QuestLineState.inactive)
             .map((ql: any) => {
                 const eventName: string = (ql.requirement as any).specialEventName;
-                const suspended = ql.state() === QuestLineState.suspended;
                 const eventOn = ql.requirement.isCompleted();
-                // Same rules as the bulletin board: after the tutorial, while the event is on
-                // (a paused line can always be resumed there).
-                const usable = tutorialDone && (eventOn || suspended);
+                // Same rules as the bulletin board: after the tutorial, while the event is on.
+                // Paused lines are listed with the other paused ones (pages.ts).
+                const usable = tutorialDone && eventOn;
                 let note = '';
                 if (!tutorialDone) note = t('tutorial');
                 else if (!usable) note = t('eventOff').replace('{e}', eventName);
                 return {
                     name: ql.displayName as string,
                     description: ql.description as string,
-                    state: suspended ? t('paused') : (usable ? t('ready') : ''),
+                    state: usable ? t('ready') : '',
                     note,
                     usable,
                     // Unticked or switched off: the picker is where to turn it on.
                     needsEvent: tutorialDone && !usable,
-                    button: suspended ? t('resume') : t('begin'),
-                    run: () => (suspended ? ql.resumeSuspendedQuest() : ql.beginQuest()),
+                    button: t('begin'),
+                    run: () => ql.beginQuest(),
                 };
             });
     }),
