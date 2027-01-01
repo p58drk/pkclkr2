@@ -45,6 +45,8 @@ export interface AutomationFeatureDef {
     status?: (ctx: AutomationContext) => string;
     // A button in the feature's details (e.g. open its own window).
     action?: { label: Text; run: () => void };
+    // A one-time change instead of a switch: a button that runs it, until `done`.
+    once?: { label: Text; run: (ctx: AutomationContext) => void; done: (ctx: AutomationContext) => boolean };
 }
 
 const STORE_KEY = 'rd.automation';
@@ -99,6 +101,7 @@ export class AutomationFeature {
     description() { return this.def.description[lang()]; }
     warning() { return this.def.warning?.[lang()] ?? ''; }
     unavailableText() { return this.def.unavailable?.[lang()] ?? ''; }
+    onceLabel() { return this.def.once?.label[lang()] ?? ''; }
     actionLabel() { return this.def.action?.label[lang()] ?? ''; }
     optionLabel(o: AutomationOption) { return o.label[lang()]; }
     choiceLabel(c: { label: Text }) { return c.label[lang()]; }
@@ -113,10 +116,29 @@ export class AutomationFeature {
     statusText = ko.pureComputed(() => {
         Automation.ready();
         Object.values(this.options).forEach((o) => o()); // status reads options with peek()
-        if (!this.enabled() || !this.def.status) return '';
+        if ((!this.enabled() && !this.def.once) || !this.def.status) return '';
         const ctx = Automation.context(this);
         try { return ctx ? this.def.status(ctx) : ''; } catch { return ''; }
     });
+
+    // One-time changes: already done (nothing left to run).
+    onceDone = ko.pureComputed(() => {
+        Automation.ready();
+        const ctx = Automation.context(this);
+        try { return !!ctx && !!this.def.once?.done(ctx); } catch { return false; }
+    });
+
+    runOnce() {
+        const ctx = Automation.context(this);
+        if (!ctx || !this.def.once || !this.available() || this.onceDone()) return;
+        if (this.def.warning && !window.confirm(`${this.name()}\n\n${this.warning()}`)) return;
+        try {
+            this.def.once.run(ctx);
+            this.lastError('');
+        } catch (e) {
+            this.lastError(String((e as Error)?.message || e));
+        }
+    }
 
     toggle() {
         if (!this.enabled() && this.def.warning && !window.confirm(`${this.name()}\n\n${this.warning()}`)) {

@@ -539,7 +539,12 @@
                                 </span>
                                 <!-- /ko -->
                             </button>
+                            <!-- ko if: def.once -->
+                            <button type="button" class="rd-hub-btn" data-bind="click: () => runOnce(), disable: onceDone() || !available(), text: onceDone() ? '✓' : onceLabel(), attr: { 'aria-label': name() + (onceDone() ? ' ✓' : '') }"></button>
+                            <!-- /ko -->
+                            <!-- ko ifnot: def.once -->
                             <button type="button" role="switch" class="rd-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false', 'aria-label': name() }"><i></i></button>
+                            <!-- /ko -->
                         </div>
                         <!-- ko if: expanded() -->
                         <div class="rd-auto-detail">
@@ -667,6 +672,11 @@
             <button type="button" role="switch" class="rd-mini-switch" data-bind="click: () => toggle(), attr: { 'aria-checked': enabled() ? 'true' : 'false' }">
                 <i aria-hidden="true"></i><span data-bind="text: options.mode() === 'instant' ? RedesignShell.label('farmInstant') : RedesignShell.label('farmBoost') + ' ×' + options.mode()"></span>
             </button>
+            <!-- /ko -->
+            <!-- ko with: RedesignAutomation.Automation.find('unlockBerries') -->
+            <!-- ko ifnot: onceDone() -->
+            <button type="button" class="rd-hub-btn" data-bind="click: () => runOnce(), text: name()"></button>
+            <!-- /ko -->
             <!-- /ko -->
         </div>
         <div id="rd-minemodal-tools" class="rd-inline-tools" data-bind="with: RedesignAutomation.Automation.find('mineSpeed')">

@@ -540,6 +540,52 @@ Automation.register({
     status: (ctx) => (ctx.opt('mode') === 'instant' ? '⚡' : `×${ctx.opt('mode')}`),
 });
 
+// Farm: discover every berry at once (one-time change, written to the save). An unlocked
+// berry can only be planted from stock, so each one the player has none of comes with one
+// to plant. Statistics are left alone, and one notification replaces the game's one per
+// berry.
+Automation.register({
+    id: 'unlockBerries',
+    group: 'debug',
+    name: { fr: 'Débloquer toutes les baies', en: 'Unlock all berries' },
+    description: {
+        fr: 'Débloque d’un coup toutes les baies de la ferme, sans passer par les mutations, et donne une baie à planter de chaque sorte qui manque.',
+        en: 'Unlocks every farm berry at once, without mutations, and gives one berry to plant of each kind you have none of.',
+    },
+    warning: {
+        fr: 'Définitif : c’est écrit dans la sauvegarde, et les succès liés aux baies débloquées suivent. Télécharge ta sauvegarde avant si tu veux pouvoir revenir en arrière.',
+        en: 'Permanent: it is written to the save, and the achievements for unlocked berries follow. Download your save first if you want to be able to go back.',
+    },
+    available: (ctx) => ctx.g.App.game.farming.canAccess(),
+    unavailable: LOCKED.farming,
+    once: {
+        label: { fr: 'Débloquer', en: 'Unlock' },
+        done: (ctx) => ctx.g.App.game.farming.unlockedBerries.every((b: KnockoutObservable<boolean>) => b()),
+        run: (ctx) => {
+            const { farming } = ctx.g.App.game;
+            let count = 0;
+            farming.unlockedBerries.forEach((unlocked: KnockoutObservable<boolean>, berry: number) => {
+                if (!unlocked()) {
+                    unlocked(true);
+                    count += 1;
+                }
+                if (farming.berryInventory[berry]() < 1) farming.berryInventory[berry](1);
+            });
+            const { Notifier, NotificationConstants } = ctx.w;
+            Notifier.notify({
+                message: lang() === 'fr'
+                    ? `${count} ${count > 1 ? 'baies débloquées' : 'baie débloquée'}.`
+                    : `${count} ${count > 1 ? 'berries' : 'berry'} unlocked.`,
+                type: NotificationConstants.NotificationOption.success,
+            });
+        },
+    },
+    status: (ctx) => {
+        const all = ctx.g.App.game.farming.unlockedBerries;
+        return `${all.filter((b: KnockoutObservable<boolean>) => b()).length}/${all.length}`;
+    },
+});
+
 // Underground: tools recharge faster (rule change). The game's own restore rate is
 // multiplied, so the "time until 100%" shown in the mine follows; past the game's own
 // threshold a tool stops using durability, as it does at high underground levels.
